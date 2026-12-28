@@ -18,7 +18,7 @@ var _info: Label
 var _play: Button
 
 func _ready() -> void:
-	sim = Simulation.new(load("res://biome/test_biome.tres"))
+	sim = Simulation.new(load("res://biome/varzea_do_sol_manchado.tres"))
 	_build_ui()
 	_refresh()
 
@@ -117,5 +117,5 @@ func _refresh() -> void:
 		for t in _daily_temps:
 			mean += t / _daily_temps.size()
 	var sun := "noite" if sim.world.sun_intensity <= 0.0 else "%d%%" % roundi(sim.world.sun_intensity * 100)
-	_info.text = "Ano %d · mês %d · dia %d\nHorário: %02d:00\n\nTemperatura atual: %.1f °C\nMédia (24 h): %.1f °C\nLuz solar: %s\n\nUmidade, chuva, vento e água:\nnas próximas entregas" % [
-		c.year(), c.month(), c.day_of_month(), c.hour(), now, mean, sun]
+	_info.text = "Ano %d · mês %d · dia %d\nHorário: %02d:00\n\nTemperatura atual: %.1f °C\nMédia (24 h): %.1f °C\nLuz solar: %s\n\nÁgua superficial: %.1f mm\nUmidade do solo: %.1f mm\nLençol subterrâneo: %.1f mm\nChuva acumulada: %.1f mm\nEvaporação acumulada: %.1f mm" % [
+		c.year(), c.month(), c.day_of_month(), c.hour(), now, mean, sun, WorldState.average(sim.world.surface_water_mm), WorldState.average(sim.world.soil_water_mm), WorldState.average(sim.world.groundwater_mm), sim.world.total_rainfall_mm, sim.world.total_evaporation_mm]

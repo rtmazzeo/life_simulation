@@ -1,6 +1,6 @@
 class_name WorldState
 extends RefCounted
-## Estado comum do mundo. Os sistemas leem e escrevem aqui e não se chamam entre si.
+## Estado compartilhado do mundo. Quantidades de água são lâminas equivalentes em mm por célula.
 
 enum Soil { SAND, LOAM, CLAY, ROCK }
 const SOIL_NAMES := ["Arenoso", "Franco", "Argiloso", "Rochoso"]
@@ -8,24 +8,37 @@ const SOIL_NAMES := ["Arenoso", "Franco", "Argiloso", "Rochoso"]
 var width: int
 var height: int
 
-# Por célula (índice = y * width + x)
-var altitude := PackedFloat32Array()     # metros
-var grad_x := PackedFloat32Array()       # metros por célula, leste positivo
-var grad_y := PackedFloat32Array()       # metros por célula, sul positivo
-var slope := PackedFloat32Array()        # módulo do gradiente
+# Geografia por célula
+var altitude := PackedFloat32Array()
+var grad_x := PackedFloat32Array()
+var grad_y := PackedFloat32Array()
+var slope := PackedFloat32Array()
 var soil := PackedByteArray()
-var light := PackedFloat32Array()        # exposição solar atual, 0 a 1
-var temperature := PackedFloat32Array()  # graus Celsius
+var light := PackedFloat32Array()
+var temperature := PackedFloat32Array()
 
-# Globais
-var sun_intensity := 0.0  # 0 (noite) a 1
+# Estado hidrológico por célula (mm)
+var soil_water_mm := PackedFloat32Array()
+var groundwater_mm := PackedFloat32Array()
+var surface_water_mm := PackedFloat32Array()
+var rainfall_mm_hour := PackedFloat32Array()
+var evaporation_mm_hour := PackedFloat32Array()
+var runoff_mm_hour := PackedFloat32Array()
+
+# Diagnóstico global
+var sun_intensity := 0.0
 var mean_altitude := 0.0
+var total_rainfall_mm := 0.0
+var total_evaporation_mm := 0.0
+var total_runoff_out_mm := 0.0
 
 func _init(w: int, h: int) -> void:
 	width = w
 	height = h
 	var n := w * h
-	for array in [altitude, grad_x, grad_y, slope, light, temperature]:
+	for array in [altitude, grad_x, grad_y, slope, light, temperature,
+		soil_water_mm, groundwater_mm, surface_water_mm,
+		rainfall_mm_hour, evaporation_mm_hour, runoff_mm_hour]:
 		array.resize(n)
 	soil.resize(n)
 
@@ -34,6 +47,12 @@ func size() -> int:
 
 func index(x: int, y: int) -> int:
 	return y * width + x
+
+func total_stored_water_mm() -> float:
+	var total := 0.0
+	for i in size():
+		total += soil_water_mm[i] + groundwater_mm[i] + surface_water_mm[i]
+	return total
 
 static func average(values: PackedFloat32Array) -> float:
 	var total := 0.0

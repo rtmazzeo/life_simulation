@@ -2,8 +2,8 @@ class_name MapRenderer
 extends TextureRect
 ## Desenha o mapa como uma imagem (1 pixel por célula). Só lê o estado.
 
-enum Layer { TERRAIN, TEMPERATURE, ALTITUDE, LIGHT }
-const LAYER_NAMES := ["Terreno", "Temperatura", "Altitude", "Iluminação"]
+enum Layer { TERRAIN, TEMPERATURE, ALTITUDE, LIGHT, SURFACE_WATER, SOIL_MOISTURE }
+const LAYER_NAMES := ["Terreno", "Temperatura", "Altitude", "Iluminação", "Água superficial", "Umidade do solo"]
 const SOIL_COLORS := [Color("d8c58a"), Color("8a6a45"), Color("a2583f"), Color("8b8b8f")]
 
 var layer: int = Layer.TERRAIN
@@ -29,7 +29,7 @@ func draw_world(world: WorldState, biome: BiomeConfig) -> void:
 		_texture.update(_image)
 
 func _color(world: WorldState, biome: BiomeConfig, i: int) -> Color:
-	var height := world.altitude[i] / maxf(biome.relief_height, 1.0)
+	var height := inverse_lerp(biome.min_altitude_m, biome.max_altitude_m, world.altitude[i])
 	match layer:
 		Layer.TEMPERATURE:
 			var t := inverse_lerp(biome.temperature_min, biome.temperature_max, world.temperature[i])
@@ -38,6 +38,10 @@ func _color(world: WorldState, biome: BiomeConfig, i: int) -> Color:
 			return Color("1d3557").lerp(Color("f1faee"), height)
 		Layer.LIGHT:
 			return Color("0b0c1a").lerp(Color("ffe68a"), world.light[i])
+		Layer.SURFACE_WATER:
+			return Color("d8c58a").lerp(Color("1769aa"), clampf(world.surface_water_mm[i] / 100.0, 0.0, 1.0))
+		Layer.SOIL_MOISTURE:
+			return Color("d8c58a").lerp(Color("183f2b"), clampf(world.soil_water_mm[i] / maxf(biome.soil_storage_capacity_mm, 1.0), 0.0, 1.0))
 		_:
 			var base: Color = SOIL_COLORS[world.soil[i]]
 			var relief := clampf(0.8 + 0.3 * height + 0.8 * (world.grad_x[i] + world.grad_y[i]) / biome.cell_size, 0.7, 1.2)

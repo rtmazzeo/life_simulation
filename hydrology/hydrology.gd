@@ -12,10 +12,9 @@ func setup(world: WorldState, biome: BiomeConfig, clock: SimClock) -> void:
 	world.soil_water_mm.fill(biome.soil_storage_capacity_mm * 0.35)
 	world.groundwater_mm.fill(biome.groundwater_capacity_mm * 0.25)
 	world.surface_water_mm.fill(0.0)
-	step(world, biome, clock)
 
 func step(world: WorldState, biome: BiomeConfig, clock: SimClock) -> void:
-	var month_index := clampi(clock.month() - 1, 0, biome.monthly_rainfall_weights.size() - 1)
+	var month_index := clampi(clock.month() - 1, 0, maxi(biome.monthly_rainfall_weights.size() - 1, 0))
 	var weight_sum := 0.0
 	for weight in biome.monthly_rainfall_weights:
 		weight_sum += maxf(weight, 0.0)

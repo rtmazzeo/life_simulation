@@ -29,7 +29,7 @@ func draw_world(world: WorldState, biome: BiomeConfig) -> void:
 		_texture.update(_image)
 
 func _color(world: WorldState, biome: BiomeConfig, i: int) -> Color:
-	var height := world.altitude[i] / maxf(biome.relief_height, 1.0)
+	var height := inverse_lerp(biome.min_altitude_m, biome.max_altitude_m, world.altitude[i])
 	match layer:
 		Layer.TEMPERATURE:
 			var t := inverse_lerp(biome.temperature_min, biome.temperature_max, world.temperature[i])

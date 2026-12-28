@@ -1,0 +1,46 @@
+class_name MapRenderer
+extends TextureRect
+## Desenha o mapa como uma imagem (1 pixel por célula). Só lê o estado.
+
+enum Layer { TERRAIN, TEMPERATURE, ALTITUDE, LIGHT }
+const LAYER_NAMES := ["Terreno", "Temperatura", "Altitude", "Iluminação"]
+const SOIL_COLORS := [Color("d8c58a"), Color("8a6a45"), Color("a2583f"), Color("8b8b8f")]
+
+var layer: int = Layer.TERRAIN
+var _image: Image
+var _texture: ImageTexture
+
+func _ready() -> void:
+	expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+
+func draw_world(world: WorldState, biome: BiomeConfig) -> void:
+	if _image == null or _image.get_width() != world.width:
+		_image = Image.create(world.width, world.height, false, Image.FORMAT_RGB8)
+		_texture = null
+	for y in world.height:
+		for x in world.width:
+			_image.set_pixel(x, y, _color(world, biome, world.index(x, y)))
+	if _texture == null:
+		_texture = ImageTexture.create_from_image(_image)
+		texture = _texture
+	else:
+		_texture.update(_image)
+
+func _color(world: WorldState, biome: BiomeConfig, i: int) -> Color:
+	var height := world.altitude[i] / maxf(biome.relief_height, 1.0)
+	match layer:
+		Layer.TEMPERATURE:
+			var t := inverse_lerp(biome.temperature_min, biome.temperature_max, world.temperature[i])
+			return Color.from_hsv((1.0 - clampf(t, 0.0, 1.0)) * 0.66, 0.85, 0.95)
+		Layer.ALTITUDE:
+			return Color("1d3557").lerp(Color("f1faee"), height)
+		Layer.LIGHT:
+			return Color("0b0c1a").lerp(Color("ffe68a"), world.light[i])
+		_:
+			var base: Color = SOIL_COLORS[world.soil[i]]
+			var relief := clampf(0.8 + 0.3 * height + 0.8 * (world.grad_x[i] + world.grad_y[i]) / biome.cell_size, 0.7, 1.2)
+			var daylight := 0.35 + 0.65 * world.light[i]
+			return Color(base.r * relief * daylight, base.g * relief * daylight,
+				base.b * relief * lerpf(daylight, 1.0, 0.15))

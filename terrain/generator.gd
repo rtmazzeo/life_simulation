@@ -1,0 +1,43 @@
+class_name TerrainGenerator
+extends RefCounted
+## Gera relevo, inclinação e tipo de solo. A mesma semente gera o mesmo mapa.
+
+static func generate(world: WorldState, biome: BiomeConfig, seed_value: int) -> void:
+	var height_noise := FastNoiseLite.new()
+	height_noise.seed = seed_value
+	height_noise.frequency = 1.0 / biome.relief_scale
+	height_noise.fractal_octaves = 4
+	height_noise.fractal_gain = 0.4
+
+	var soil_noise := FastNoiseLite.new()
+	soil_noise.seed = seed_value + 1
+	soil_noise.frequency = 2.0 / biome.relief_scale
+
+	for y in world.height:
+		for x in world.width:
+			var i := world.index(x, y)
+			var h := clampf(height_noise.get_noise_2d(x, y) * 0.8 + 0.5, 0.0, 1.0)
+			world.altitude[i] = h * biome.relief_height
+
+	for y in world.height:
+		for x in world.width:
+			var i := world.index(x, y)
+			var west := world.altitude[world.index(maxi(x - 1, 0), y)]
+			var east := world.altitude[world.index(mini(x + 1, world.width - 1), y)]
+			var north := world.altitude[world.index(x, maxi(y - 1, 0))]
+			var south := world.altitude[world.index(x, mini(y + 1, world.height - 1))]
+			world.grad_x[i] = (east - west) * 0.5
+			world.grad_y[i] = (south - north) * 0.5
+			world.slope[i] = Vector2(world.grad_x[i], world.grad_y[i]).length()
+			world.soil[i] = _pick_soil(world, biome, i, soil_noise.get_noise_2d(x, y))
+
+	world.mean_altitude = WorldState.average(world.altitude)
+
+static func _pick_soil(world: WorldState, biome: BiomeConfig, i: int, n: float) -> int:
+	if world.slope[i] / biome.cell_size > 0.18 or world.altitude[i] > biome.relief_height * 0.85:
+		return WorldState.Soil.ROCK
+	if n < -0.2:
+		return WorldState.Soil.SAND
+	if n > 0.2:
+		return WorldState.Soil.CLAY
+	return WorldState.Soil.LOAM

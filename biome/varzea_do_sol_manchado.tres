@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="BiomeConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://biome/biome_config.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+biome_name = "Várzea do Sol Manchado"
+days_per_month = 30
+months_per_year = 12
+temperature_mean = 26.0
+temperature_min = 4.0
+temperature_max = 41.0
+day_night_range = 10.0
+seasonal_range = 5.0
+lapse_per_100m = 0.65
+thermal_inertia_hours = 5.0
+solar_intensity = 1.0
+daylight_hours = 12.0
+daylight_seasonal_hours = 1.5
+latitude_degrees = -19.0
+min_altitude_m = 80.0
+max_altitude_m = 150.0
+relief_scale = 75.0
+cell_size = 30.0
+annual_rainfall_mm = 1400.0
+monthly_rainfall_weights = PackedFloat32Array(0.12, 0.13, 0.14, 0.13, 0.11, 0.07, 0.04, 0.03, 0.03, 0.04, 0.06, 0.10)
+mean_relative_humidity = 0.78
+dry_season_evaporation_mm_day = 5.5
+soil_storage_capacity_mm = 180.0
+groundwater_capacity_mm = 600.0
+infiltration_sand_mm_hour = 18.0
+infiltration_loam_mm_hour = 10.0
+infiltration_clay_mm_hour = 3.0
+infiltration_rock_mm_hour = 0.2
+soil_drainage_fraction_hour = 0.0015
+groundwater_release_fraction_hour = 0.00015

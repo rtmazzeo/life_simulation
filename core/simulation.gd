@@ -1,6 +1,6 @@
 class_name Simulation
 extends RefCounted
-## Lógica da simulação. Não depende de nenhum nó visual e roda sem janela.
+## Motor ambiental sem dependência de interface gráfica.
 
 var biome: BiomeConfig
 var clock := SimClock.new()
@@ -23,8 +23,8 @@ func reset() -> void:
 	clock.months_per_year = biome.months_per_year
 	world = WorldState.new(_width, _height)
 	TerrainGenerator.generate(world, biome, world_seed)
-	# A ordem importa: o sol define a luz usada pela temperatura.
-	systems = [SolarCycle.new(), Temperature.new()]
+	# A ordem é intencional: insolação -> temperatura -> balanço hídrico.
+	systems = [SolarCycle.new(), Temperature.new(), Hydrology.new(world_seed)]
 	for system in systems:
 		system.setup(world, biome, clock)
 

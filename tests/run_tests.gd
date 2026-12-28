@@ -17,6 +17,7 @@ func _init() -> void:
 	test_gradual_and_regions()
 	test_determinism()
 	test_biome_parameters()
+	test_environment_foundation()
 	test_long_run()
 	test_performance()
 	print("\n%d falha(s)" % failures)
@@ -94,3 +95,33 @@ func test_performance() -> void:
 	sim.step(240)
 	var per_step := (Time.get_ticks_usec() - start) / 240.0 / 1000.0
 	print("  %.2f ms por hora simulada; cerca de %.0f s por ano" % [per_step, per_step * 8.64])
+
+func test_environment_foundation() -> void:
+	print("Fundação ambiental e hidrologia")
+	var config: BiomeConfig = load("res://biome/varzea_do_sol_manchado.tres")
+	var a := Simulation.new(config.duplicate(), 24, 24, 73)
+	var b := Simulation.new(config.duplicate(), 24, 24, 73)
+	var altitude_valid := true
+	for h in a.world.altitude:
+		if h < config.min_altitude_m or h > config.max_altitude_m:
+			altitude_valid = false
+	check(altitude_valid, "altitude absoluta respeita 80–150 m")
+	check(a.world.altitude == b.world.altitude, "terreno reproduzível por semente")
+	a.step(24 * 45)
+	b.step(24 * 45)
+	check(a.world.soil_water_mm == b.world.soil_water_mm, "hidrologia determinística")
+	var water_valid := true
+	for i in a.world.size():
+		if a.world.soil_water_mm[i] < 0.0 or a.world.groundwater_mm[i] < 0.0 or a.world.surface_water_mm[i] < 0.0:
+			water_valid = false
+		if a.world.soil_water_mm[i] > config.soil_storage_capacity_mm + 0.001:
+			water_valid = false
+		if a.world.groundwater_mm[i] > config.groundwater_capacity_mm + 0.001:
+			water_valid = false
+	check(water_valid, "reservatórios de água dentro dos limites")
+	check(a.world.total_rainfall_mm > 0.0, "chuva acumulada positiva")
+	check(a.world.total_evaporation_mm > 0.0, "evaporação acumulada positiva")
+	check(a.world.total_stored_water_mm() > 0.0, "água permanece armazenada no sistema")
+	var summer := SolarCycle.day_length_hours(config.latitude_degrees, 0.0)
+	var winter := SolarCycle.day_length_hours(config.latitude_degrees, 0.5)
+	check(absf(summer - winter) > 0.2, "latitude produz variação sazonal da duração do dia")

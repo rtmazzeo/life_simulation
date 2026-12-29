@@ -32,15 +32,19 @@ var lineage := PackedInt32Array()
 var lineages: Array = []            # {species, born, died, parent, traits}
 var events: Array = []
 var alive_species: Array = []
+var path: PathogenModel
+var extinct_flags := [false, false, false]
 
 var _wet_anomaly := 0.0
 var _temp_anomaly := 0.0
 
-func _init(biome: BiomeConfig, seed_value: int, with_soot: bool) -> void:
+func _init(biome: BiomeConfig, seed_value: int, with_soot: bool, with_path := false) -> void:
 	rng.seed = seed_value
 	soot_enabled = with_soot
 	_build_regions(biome, seed_value)
 	_seed_life()
+	if with_path:
+		path = PathogenModel.new(self)
 
 func _build_regions(biome: BiomeConfig, seed_value: int) -> void:
 	var world := WorldState.new(SIDE * 8, SIDE * 8)
@@ -128,6 +132,8 @@ func step() -> void:
 	_soot_step()
 	for r in REGIONS:
 		_region_step(r)
+	if path != null:
+		path.step(year)
 	_migrate()
 	if year % SPLIT_CHECK == 0:
 		_update_lineages()
@@ -141,6 +147,17 @@ func _region_step(r: int) -> void:
 	stock.resize(Species.ALL)
 	var perf := PackedFloat64Array()
 	perf.resize(Species.COUNT)
+	var growth_mod: Array = []
+	growth_mod.resize(Species.COUNT)
+	growth_mod.fill(1.0)
+	var pred_mod: Array = []
+	pred_mod.resize(Species.COUNT)
+	pred_mod.fill(1.0)
+	var extra_death: Array = []
+	extra_death.resize(Species.COUNT)
+	extra_death.fill(0.0)
+	if path != null:
+		path.region_effects(r, growth_mod, pred_mod, extra_death)
 	for s in Species.COUNT:
 		var k := s * REGIONS + r
 		stock[s] = pop[k]
@@ -177,7 +194,7 @@ func _region_step(r: int) -> void:
 				if prey >= Species.COUNT or (predator == Species.MOSQUITO and prey in Species.BLOOD_HOSTS):
 					continue
 				var size_guard := pow(2.0, -0.4 * trait_value[(prey * REGIONS + r) * TRAITS + SIZE])
-				eaten[prey] += 0.22 * amount * got * stock[prey] * link[1] / maxf(food, 1e-6) * size_guard * perf[predator]
+				eaten[prey] += 0.22 * amount * got * stock[prey] * link[1] / maxf(food, 1e-6) * size_guard * perf[predator] * pred_mod[prey]
 		for s in Species.COUNT:
 			var amount := stock[s]
 			if amount <= 0.0:
@@ -191,7 +208,8 @@ func _region_step(r: int) -> void:
 			else:
 				gain = Species.GROWTH[s] * perf[s] * intake[s]
 			gain *= pow(2.0, -0.25 * size)
-			var rate: float = gain - Species.DEATH[s] - Species.CROWD[s] * amount * pow(2.0, 0.5 * size) - eaten[s] / amount
+			gain *= growth_mod[s]
+			var rate: float = gain - Species.DEATH[s] - Species.CROWD[s] * amount * pow(2.0, 0.5 * size) - eaten[s] / amount - extra_death[s]
 			stock[s] = amount * exp(clampf(rate / SUBSTEPS, -1.0, 1.0))
 
 	for s in Species.COUNT:
@@ -226,7 +244,7 @@ func _evolve(s: int, r: int, k: int, got: float, predation: float) -> void:
 	trait_value[base + T_OPT] = t_opt + 0.02 * gens * mutation * g_temp + 0.15 * drift * rng.randfn()
 	trait_value[base + DRY_TOL] = clampf(tol + 0.0006 * gens * mutation * g_tol + 0.008 * drift * rng.randfn(), 0.0, 1.0)
 	trait_value[base + SOOT_RES] = clampf(res + 0.0006 * gens * mutation * g_res + 0.008 * drift * rng.randfn(), 0.0, 1.0)
-	trait_value[base + SIZE] = clampf(size + 0.0015 * gens * mutation * g_size + 0.012 * drift * rng.randfn(), -3.0, 3.0)
+	trait_value[base + SIZE] = clampf(size + 0.0015 * gens * mutation * g_size + 0.012 * drift * rng.randfn(), -3.0, Species.SIZE_MAX[s])
 
 ## Indivíduos se espalham entre vizinhos. Só há troca de genes dentro da mesma
 ## linhagem; linhagens diferentes não invadem uma região já ocupada.

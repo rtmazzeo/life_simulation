@@ -46,3 +46,35 @@ extends Resource
 @export var soil_drainage_fraction_hour := 0.0015
 @export var groundwater_release_fraction_hour := 0.00015
 @export var evaporation_temperature_factor := 0.035
+
+@export_group("Rio e várzea")
+## Quando falso, o terreno é um relevo fractal simples e não há rio.
+@export var river_enabled := false
+## Vazão de estiagem do rio principal que entra pela borda norte (m³/s).
+@export var river_base_discharge_m3s := 8.0
+## Vazão no pico da cheia (m³/s).
+@export var river_flood_peak_m3s := 60.0
+## Momento do pico da cheia, como fração do ano (0 = 1º de janeiro). Atrasa em relação à chuva.
+@export_range(0.0, 1.0) var river_flood_peak_year_fraction := 0.30
+## Largura (desvio-padrão) do pulso de cheia, em fração do ano.
+@export_range(0.01, 0.5) var river_flood_width_year_fraction := 0.09
+## Profundidade do canal principal na vazão de estiagem (mm).
+@export var river_low_depth_mm := 800.0
+## Expoente da curva-chave: profundidade ∝ vazão^expoente.
+@export var river_rating_exponent := 0.7
+## Profundidade do leito abaixo da superfície da várzea (m).
+@export var river_bank_depth_m := 2.0
+## Metade da largura da planície inundável, em fração da largura do mapa.
+@export_range(0.05, 0.45) var floodplain_half_width_fraction := 0.30
+## Queda da superfície da várzea entre a entrada e a saída do rio (m).
+@export var floodplain_drop_m := 10.0
+## Quantidades para um mapa de 96×96; escalam com a área do mapa (mínimo 1).
+@export var corixo_count := 3
+@export var lagoa_count := 5
+@export var capao_count := 7
+
+@export_group("Escoamento superficial")
+## Fração da diferença de nível entre células vizinhas que passa por hora (máx. 0,25).
+@export_range(0.0, 0.25) var surface_exchange_coefficient := 0.25
+## Fração da água superficial que sai por hora pela borda sul (jusante).
+@export_range(0.0, 1.0) var edge_drainage_fraction_hour := 0.10

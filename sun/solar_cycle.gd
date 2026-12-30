@@ -18,7 +18,25 @@ static func day_length_hours(latitude_degrees: float, year_fraction: float) -> f
 	var hour_angle := acos(clampf(cosine_hour_angle, -1.0, 1.0))
 	return 24.0 * hour_angle / PI
 
+var _nx := PackedFloat32Array()   # normal da superfície, fixa por célula
+var _ny := PackedFloat32Array()
+var _nz := PackedFloat32Array()
+
+func _prepare(world: WorldState, biome: BiomeConfig) -> void:
+	var n := world.size()
+	_nx.resize(n)
+	_ny.resize(n)
+	_nz.resize(n)
+	var inv_cell := 1.0 / maxf(biome.cell_size, 0.01)
+	for i in n:
+		var normal := Vector3(-world.grad_x[i] * inv_cell, -world.grad_y[i] * inv_cell, 1.0).normalized()
+		_nx[i] = normal.x
+		_ny[i] = normal.y
+		_nz[i] = normal.z
+
 func step(world: WorldState, biome: BiomeConfig, clock: SimClock) -> void:
+	if _nx.size() != world.size():
+		_prepare(world, biome)
 	var latitude := deg_to_rad(biome.latitude_degrees)
 	var declination := solar_declination(clock.year_fraction())
 	var solar_hour_angle := TAU * (clock.day_fraction() - 0.5)
@@ -33,7 +51,11 @@ func step(world: WorldState, biome: BiomeConfig, clock: SimClock) -> void:
 	var east := -cos(declination) * sin(solar_hour_angle)
 	var north := cos(latitude) * sin(declination) - sin(latitude) * cos(declination) * cos(solar_hour_angle)
 	var sun := Vector3(east, -north, elevation).normalized()
-	var inv_cell := 1.0 / maxf(biome.cell_size, 0.01)
+	var intensity := biome.solar_intensity
+	var light := world.light
+	var nx := _nx
+	var ny := _ny
+	var nz := _nz
 	for i in world.size():
-		var normal := Vector3(-world.grad_x[i] * inv_cell, -world.grad_y[i] * inv_cell, 1.0).normalized()
-		world.light[i] = clampf(maxf(normal.dot(sun), 0.0) * biome.solar_intensity, 0.0, 1.0)
+		light[i] = clampf(maxf(nx[i] * sun.x + ny[i] * sun.y + nz[i] * sun.z, 0.0) * intensity, 0.0, 1.0)
+	world.light = light

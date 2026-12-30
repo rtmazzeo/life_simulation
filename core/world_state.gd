@@ -4,6 +4,9 @@ extends RefCounted
 
 enum Soil { SAND, LOAM, CLAY, ROCK }
 const SOIL_NAMES := ["Arenoso", "Franco", "Argiloso", "Rochoso"]
+## Forma do relevo: define o papel hidrológico da célula.
+enum Landform { UPLAND, FLOODPLAIN, CHANNEL, CORIXO, LAGOA, CAPAO }
+const LANDFORM_NAMES := ["Terra firme", "Várzea", "Canal do rio", "Corixo", "Lagoa", "Capão"]
 
 var width: int
 var height: int
@@ -14,6 +17,9 @@ var grad_x := PackedFloat32Array()
 var grad_y := PackedFloat32Array()
 var slope := PackedFloat32Array()
 var soil := PackedByteArray()
+var landform := PackedByteArray()
+## Células do canal principal, da entrada (borda norte) à saída (borda sul).
+var river_path := PackedInt32Array()
 var light := PackedFloat32Array()
 var temperature := PackedFloat32Array()
 
@@ -30,7 +36,11 @@ var sun_intensity := 0.0
 var mean_altitude := 0.0
 var total_rainfall_mm := 0.0
 var total_evaporation_mm := 0.0
-var total_runoff_out_mm := 0.0
+## Balanço hídrico (mm médios por célula): entradas e saídas explícitas.
+var total_runoff_out_mm := 0.0     # saída superficial pela borda de jusante (fora do rio)
+var total_river_in_mm := 0.0       # água que o rio traz pela borda de entrada
+var total_river_out_mm := 0.0      # água que o rio leva pela borda de saída
+var river_discharge_m3s := 0.0
 
 func _init(w: int, h: int) -> void:
 	width = w
@@ -41,6 +51,7 @@ func _init(w: int, h: int) -> void:
 		rainfall_mm_hour, evaporation_mm_hour, runoff_mm_hour]:
 		array.resize(n)
 	soil.resize(n)
+	landform.resize(n)
 
 func size() -> int:
 	return width * height

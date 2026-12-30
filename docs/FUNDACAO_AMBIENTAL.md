@@ -30,3 +30,6 @@ godot --headless --path . -s tests/run_tests.gd
 ```
 
 Os testes foram adicionados, mas precisam ser executados localmente no Godot 4.7.2 antes de considerar esta etapa validada. A integração não foi executada em runtime por este processo remoto.
+
+
+> **Atualização:** drenagem lateral, rio, corixos, lagoas e cheia foram implementados na etapa de hidrologia; ver `docs/HIDROLOGIA.md`. Os limites acima sobre esses itens não valem mais.

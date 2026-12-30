@@ -73,7 +73,7 @@ O clima também ainda precisa evoluir para incluir e validar os processos atmosf
 
 ### Criaturas, evolução e patógenos
 
-O planejamento do modelo populacional considera dez espécies iniciais e quatro características evolutivas: temperatura ideal, tolerância à seca, resistência à Fuligem Mística e tamanho.
+O modelo populacional atual considera dez espécies iniciais e implementa quatro características evolutivas: temperatura ideal, tolerância à seca, resistência à Fuligem Mística e tamanho. Uma quinta característica — quantidade de segmentos corporais — foi aprovada e está documentada como planejada, mas ainda não foi implementada no código.
 
 O motor de tempo longo e o módulo de patógenos ainda são **protótipos separados do ambiente horário da Várzea**. A calibração atual dos três patógenos demonstra o funcionamento do módulo no ambiente de teste, mas seus resultados deverão ser recalibrados quando houver integração com os resumos ambientais reais da Várzea.
 

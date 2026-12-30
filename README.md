@@ -101,6 +101,18 @@ A ordem de desenvolvimento aprovada está registrada em [docs/DECISOES.md](docs/
 - [Calibração dos patógenos](docs/CALIBRACAO_PATOGENOS.md) — metodologia, resultados experimentais e limitações.
 - [Resultados antigos de 100.000 anos](docs/RESULTADOS_100MIL.md) — material de protótipo; não representa resultados finais validados.
 
+## Estudos de projetos de referência
+
+Os estudos analisam projetos externos para identificar ideias que possam ser adaptadas, sem pressupor que suas arquiteturas devam ser copiadas.
+
+- [ALIEN](docs/ESTUDO_ALIEN_IMPLEMENTACAO.md) — evolução artificial, mutação, seleção e estatísticas de linhagens.
+- [MayaSim](docs/ESTUDO_MAYASIM_IMPLEMENTACAO.md) — dinâmica socioecológica e uso da terra.
+- [Avida](docs/ESTUDO_AVIDA_IMPLEMENTACAO.md) — evolução digital, hereditariedade e seleção.
+- [Little World](docs/ESTUDO_LITTLE_WORLD_IMPLEMENTACAO.md) — simulação de ecossistema e organismos.
+- [Polyworld](docs/ESTUDO_POLYWORLD_IMPLEMENTACAO.md) — agentes, redes neurais e evolução comportamental.
+- [EcoSim](docs/ESTUDO_ECOSIM_IMPLEMENTACAO.md) — dinâmica de ecossistemas e relações entre espécies.
+- [Lenia](docs/ESTUDO_LENIA_IMPLEMENTACAO.md) — autômatos celulares contínuos, auto-organização espacial e instrumentação.
+
 ## Princípios do projeto
 
 - Reprodutibilidade: mesma semente e mesmos parâmetros devem produzir resultados reproduzíveis.

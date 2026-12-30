@@ -85,13 +85,30 @@ Correspondência com D&D 5e: fogo = fogo; gelo = frio; eletricidade = raio; putr
 **Decisões aprovadas:**
 
 - A evolução é **por população**: média e variação de cada característica por região, com seleção, deriva e mutação.
-- Por enquanto valem as **quatro características atuais**: temperatura ideal, tolerância à seca, resistência à Fuligem Mística e tamanho.
+- As características evolutivas aprovadas são temperatura ideal, tolerância à seca, resistência à Fuligem Mística, tamanho e quantidade de segmentos corporais, respeitando a aplicabilidade por espécie.
 - A lista oficial inicial tem **10 espécies**: árvore alagadiça, Nepentes, mosquito, libélula, peixe, besouro, barata, roedor, lacraia gigante e a criatura neutra de quatro patas.
 - Espécies novas passam primeiro por `IDEIAS.md`; só entram no escopo depois de aprovação explícita.
 
 **Estado atual — protótipo:** o motor de tempo longo contém populações regionais e mecanismos experimentais de dinâmica populacional/evolução. Essa implementação ainda não está integrada ao ambiente horário da Várzea nem validada como modelo ecológico final.
 
 Atributos evoluíveis adicionais, habilidades por elemento e herança mendeliana continuam em avaliação em `IDEIAS.md`; não implementar sem nova decisão.
+
+
+### Quinta característica: quantidade de segmentos corporais
+
+**Decisão aprovada — planejado:** para criaturas com anatomia segmentada, a quantidade de segmentos corporais é uma característica evolutiva inteira, hereditária e distinta do tamanho corporal.
+
+- **Variação hereditária:** mudanças raras de um segmento por vez (+1 ou −1), sujeitas a limites anatômicos que ainda deverão ser definidos por espécie. Não assumir agora um número mínimo ou máximo universal.
+- **Capacidade de apêndices:** cada segmento oferece até dois espaços para apêndices. A quantidade de segmentos, a ocupação desses espaços e o tipo de apêndice são dimensões distintas do modelo; não devem ser condensadas em um único valor.
+- **Tipos de apêndice:** exemplos incluem braços, pernas e asas. A lista, compatibilidades anatômicas, hereditariedade e regras de aquisição/perda dos tipos serão especificadas antes da implementação genética correspondente.
+- **Aplicabilidade:** árvores e Nepentes não possuem essa característica; ela deve ser marcada como não aplicável, e não representada por zero como se fosse uma condição anatômica evolutiva.
+- **Custos morfológicos:** construir e manter segmentos e apêndices aumenta a demanda metabólica. Apêndices também podem impor custos de movimento e coordenação. Esses custos devem reduzir recursos disponíveis para crescimento e reprodução ou elevar o risco de mortalidade, conforme o balanço energético do modelo.
+- **Sem energia duplicada:** não criar uma reserva energética artificial apenas para cobrar custos morfológicos. Integrar a demanda ao orçamento metabólico já utilizado pelas populações.
+- **Seleção:** os custos e benefícios funcionais devem atuar por meio dos processos ecológicos, sem uma pontuação universal de aptidão separada.
+
+**Estado atual — planejado:** a decisão amplia de quatro para cinco características evolutivas aprovadas, mas ainda não está implementada no código. O motor de tempo longo continua com quatro características. Antes da implementação, definir limites por espécie, regras de ocupação e compatibilidade dos apêndices, parâmetros de custo e testes de regressão.
+
+**Critérios mínimos de validação futura:** mutações reproduzíveis por seed; segmentos sempre inteiros e dentro dos limites da espécie; no máximo dois espaços por segmento; espécies vegetais com estado não aplicável; custos morfológicos contabilizados uma única vez; e demonstração de que maior custo pode afetar crescimento/reprodução sem produzir valores negativos ou instabilidade numérica.
 
 ## Patógenos
 

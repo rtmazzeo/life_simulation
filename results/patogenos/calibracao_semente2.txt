@@ -1,0 +1,17 @@
+ano   5000 | Sufo hosp 0.096 mosq 0.282 reg 64 v 0.86 e 2.41 d 0.10 | Rigo hosp 0.180 mosq 0.437 reg 64 v 0.43 e 2.26 d 0.00 | Febr hosp 0.154 mosq 0.433 reg 64 v 0.55 e 2.23 d 0.07 |
+ano  10000 | Sufo hosp 0.110 mosq 0.308 reg 64 v 0.86 e 2.41 d 0.10 | Rigo hosp 0.192 mosq 0.482 reg 64 v 0.43 e 2.88 d 0.21 | Febr hosp 0.178 mosq 0.552 reg 64 v 0.55 e 2.75 d 0.19 |
+ano  15000 | Sufo hosp 0.110 mosq 0.312 reg 64 v 0.86 e 2.41 d 0.10 | Rigo hosp 0.192 mosq 0.481 reg 64 v 0.43 e 2.88 d 0.21 | Febr hosp 0.178 mosq 0.529 reg 64 v 0.55 e 2.75 d 0.19 |
+ano  20000 | Sufo hosp 0.111 mosq 0.320 reg 64 v 0.86 e 2.41 d 0.10 | Rigo hosp 0.193 mosq 0.462 reg 64 v 0.43 e 2.88 d 0.21 | Febr hosp 0.180 mosq 0.503 reg 64 v 0.55 e 2.75 d 0.19 |
+ano  25000 | Sufo hosp 0.099 mosq 0.330 reg 64 v 0.86 e 2.41 d 0.10 | Rigo hosp 0.179 mosq 0.427 reg 64 v 0.43 e 2.88 d 0.27 | Febr hosp 0.158 mosq 0.455 reg 64 v 0.55 e 2.75 d 0.29 |
+ano  30000 | Sufo hosp 0.113 mosq 0.369 reg 64 v 0.86 e 3.66 d 0.56 | Rigo hosp 0.184 mosq 0.459 reg 64 v 0.43 e 2.88 d 0.38 | Febr hosp 0.161 mosq 0.474 reg 64 v 0.55 e 3.18 d 0.51 |
+ano  35000 | Sufo hosp 0.109 mosq 0.316 reg 64 v 0.86 e 3.66 d 0.80 | Rigo hosp 0.190 mosq 0.449 reg 64 v 0.43 e 3.23 d 0.57 | Febr hosp 0.183 mosq 0.550 reg 64 v 0.55 e 3.79 d 0.79 |
+ano  40000 | Sufo hosp 0.106 mosq 0.312 reg 64 v 0.86 e 3.66 d 0.80 | Rigo hosp 0.187 mosq 0.390 reg 64 v 0.43 e 3.23 d 0.57 | Febr hosp 0.183 mosq 0.540 reg 64 v 0.55 e 3.79 d 0.79 |
+ano  45000 | Sufo hosp 0.102 mosq 0.305 reg 64 v 0.86 e 3.66 d 0.80 | Rigo hosp 0.191 mosq 0.376 reg 64 v 0.43 e 3.23 d 0.57 | Febr hosp 0.179 mosq 0.515 reg 64 v 0.55 e 3.79 d 0.79 |
+ano  50000 | Sufo hosp 0.104 mosq 0.322 reg 64 v 0.86 e 3.66 d 0.80 | Rigo hosp 0.188 mosq 0.434 reg 64 v 0.43 e 3.23 d 0.57 | Febr hosp 0.167 mosq 0.525 reg 64 v 0.55 e 3.79 d 0.79 |
+AFINIDADES Sufoco Cinzento: Mosq 0.96 Libé 0.01 Peix 0.18 Beso 0.05 Bara 0.11 Roed 0.84 Lacr 0.42 Cria 0.63
+AFINIDADES Rigor Vítreo: Mosq 0.95 Libé 0.01 Peix 0.21 Beso 0.11 Bara 0.01 Roed 0.78 Lacr 0.40 Cria 0.73
+AFINIDADES Febre Muda: Mosq 0.87 Libé 0.01 Peix 0.18 Beso 0.05 Bara 0.01 Roed 0.75 Lacr 0.50 Cria 0.82
+RESULTADO semente 2 | Sufoco Cinzento | erradicado no ano -1 | na faixa 100% | PASSA
+RESULTADO semente 2 | Rigor Vítreo | erradicado no ano -1 | na faixa 100% | PASSA
+RESULTADO semente 2 | Febre Muda | erradicado no ano -1 | na faixa 100% | PASSA
+TEMPO 655 s | 3 de 3 passam

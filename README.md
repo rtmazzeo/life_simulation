@@ -112,6 +112,7 @@ Os estudos analisam projetos externos para identificar ideias que possam ser ada
 - [Polyworld](docs/ESTUDO_POLYWORLD_IMPLEMENTACAO.md) — agentes, redes neurais e evolução comportamental.
 - [EcoSim](docs/ESTUDO_ECOSIM_IMPLEMENTACAO.md) — dinâmica de ecossistemas e relações entre espécies.
 - [Lenia](docs/ESTUDO_LENIA_IMPLEMENTACAO.md) — autômatos celulares contínuos, auto-organização espacial e instrumentação.
+- [Roteiro consolidado de implementação](docs/ROADMAP_IMPLEMENTACAO_ESTUDOS.md) — síntese dos sete estudos, decisões de adaptação e fases de implementação.
 
 ## Princípios do projeto
 

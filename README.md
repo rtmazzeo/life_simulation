@@ -73,7 +73,7 @@ O clima também ainda precisa evoluir para incluir e validar os processos atmosf
 
 ### Criaturas, evolução e patógenos
 
-O planejamento do modelo populacional considera dez espécies iniciais e quatro características evolutivas: temperatura ideal, tolerância à seca, resistência à Fuligem Mística e tamanho.
+O modelo populacional atual considera dez espécies iniciais e implementa quatro características evolutivas: temperatura ideal, tolerância à seca, resistência à Fuligem Mística e tamanho. Uma quinta característica — quantidade de segmentos corporais — foi aprovada e está documentada como planejada, mas ainda não foi implementada no código.
 
 O motor de tempo longo e o módulo de patógenos ainda são **protótipos separados do ambiente horário da Várzea**. A calibração atual dos três patógenos demonstra o funcionamento do módulo no ambiente de teste, mas seus resultados deverão ser recalibrados quando houver integração com os resumos ambientais reais da Várzea.
 
@@ -100,6 +100,18 @@ A ordem de desenvolvimento aprovada está registrada em [docs/DECISOES.md](docs/
 - [Ideias em avaliação](docs/IDEIAS.md) — propostas que ainda não foram aprovadas para implementação.
 - [Calibração dos patógenos](docs/CALIBRACAO_PATOGENOS.md) — metodologia, resultados experimentais e limitações.
 - [Resultados antigos de 100.000 anos](docs/RESULTADOS_100MIL.md) — material de protótipo; não representa resultados finais validados.
+
+## Estudos de projetos de referência
+
+Os estudos analisam projetos externos para identificar ideias que possam ser adaptadas, sem pressupor que suas arquiteturas devam ser copiadas.
+
+- [ALIEN](docs/ESTUDO_ALIEN_IMPLEMENTACAO.md) — evolução artificial, mutação, seleção e estatísticas de linhagens.
+- [MayaSim](docs/ESTUDO_MAYASIM_IMPLEMENTACAO.md) — dinâmica socioecológica e uso da terra.
+- [Avida](docs/ESTUDO_AVIDA_IMPLEMENTACAO.md) — evolução digital, hereditariedade e seleção.
+- [Little World](docs/ESTUDO_LITTLE_WORLD_IMPLEMENTACAO.md) — simulação de ecossistema e organismos.
+- [Polyworld](docs/ESTUDO_POLYWORLD_IMPLEMENTACAO.md) — agentes, redes neurais e evolução comportamental.
+- [EcoSim](docs/ESTUDO_ECOSIM_IMPLEMENTACAO.md) — dinâmica de ecossistemas e relações entre espécies.
+- [Lenia](docs/ESTUDO_LENIA_IMPLEMENTACAO.md) — autômatos celulares contínuos, auto-organização espacial e instrumentação.
 
 ## Princípios do projeto
 

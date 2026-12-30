@@ -1,5 +1,7 @@
 # 100.000 anos: resultados do modo de tempo longo
 
+> **Protótipo: não usar como base de conclusões sobre a Várzea.** Estes resultados vieram de regiões inventadas, parâmetros de teste e um defeito de tamanho no mosquito, e não usam o ambiente da Várzea do Sol Manchado. Ficam aqui só como registro histórico do protótipo.
+
 3 sementes, cada uma com e sem Fuligem Mística (6 execuções). Grade de 8×8 regiões, passo de 1 ano.
 
 ## Biomassa média (unidades do modelo, média das 3 sementes)

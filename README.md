@@ -1,6 +1,6 @@
 # life_simulation — Evolution Simulator
 
-Simulação de evolução em 2D, feita em Godot 4 (testada na 4.5) com GDScript.
+Simulação de evolução em 2D, feita em Godot 4.7.2 com GDScript.
 Arquitetura em [docs/ARQUITETURA.md](docs/ARQUITETURA.md).
 
 ## Como abrir
@@ -10,7 +10,9 @@ No Godot, **Importar** → escolha `project.godot` → **F5**.
 ```
 godot --headless --import
 godot --headless -s tests/run_tests.gd
+godot --headless -s tests/long_tests.gd
 ```
+Os mesmos testes rodam no GitHub a cada pull request e a cada envio ao `main` (`.github/workflows/testes.yml`).
 
 ## Estado
 Entrega 1 (fase 1): relógio, terreno, ciclo solar, temperatura e interface básica.

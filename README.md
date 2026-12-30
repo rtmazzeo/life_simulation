@@ -1,23 +1,110 @@
-# life_simulation — Evolution Simulator
+# Evolution Simulator
 
-Simulação de evolução em 2D, feita em Godot 4.7.2 com GDScript.
-Arquitetura em [docs/ARQUITETURA.md](docs/ARQUITETURA.md).
+Simulador de evolução e ecossistemas em 2D, desenvolvido em **Godot 4.7.2** com GDScript. O projeto busca construir um ambiente físico coerente e testável para, posteriormente, estudar a evolução de populações de criaturas ao longo de milhares de anos.
+
+A **Várzea do Sol Manchado** é o primeiro ambiente de referência. A arquitetura deve permitir outros biomas no futuro.
+
+> **Estado do projeto:** fundação ambiental em desenvolvimento. Alguns sistemas já estão implementados, mas a hidrologia ainda não possui escoamento lateral completo e o motor de tempo longo ainda não está integrado ao ambiente horário da Várzea. Resultados antigos do motor de tempo longo são protótipos, não resultados científicos finais.
+
+## Requisitos
+
+- Godot **4.7.2** (versão usada no desenvolvimento e na integração contínua).
+- Git, para obter e atualizar o repositório.
 
 ## Como abrir
-No Godot, **Importar** → escolha `project.godot` → **F5**.
+
+1. Abra o Godot 4.7.2.
+2. Escolha **Importar** e selecione o arquivo `project.godot` deste repositório.
+3. Aguarde a importação dos recursos.
+4. Execute o projeto com **F6/F5**, conforme a cena selecionada ou a cena principal configurada.
+
+Para executar pelo terminal, na raiz do repositório:
+
+```bash
+godot --path . 
+```
+
+Se o executável não estiver no PATH, substitua `godot` pelo caminho do executável Godot 4.7.2 instalado no sistema.
 
 ## Testes
-```
-godot --headless --import
-godot --headless -s tests/run_tests.gd
-godot --headless -s tests/long_tests.gd
-```
-Os mesmos testes rodam no GitHub a cada pull request e a cada envio ao `main` (`.github/workflows/testes.yml`).
 
-## Estado
-Entrega 1 (fase 1): relógio, terreno, ciclo solar, temperatura e interface básica.
-Faltam: vento, umidade, chuva, água, solo, eventos, registro e salvar/carregar.
-Os valores do bioma são apenas de teste.
+Execute os comandos a partir da raiz do projeto:
 
-## Modo de tempo longo
-100.000 anos com 10 espécies: veja [docs/RESULTADOS_100MIL.md](docs/RESULTADOS_100MIL.md).
+```bash
+# Importar recursos em modo headless
+godot --headless --path . --import
+
+# Testes automatizados principais
+godot --headless --path . -s tests/run_tests.gd
+
+# Testes de longa duração
+godot --headless --path . -s tests/long_tests.gd
+
+# Testes específicos da calibração de patógenos
+godot --headless --path . -s tests/pathogen_tests.gd
+```
+
+O workflow em `.github/workflows/testes.yml` executa verificações com Godot 4.7.2 em eventos de Pull Request e atualizações da branch principal. Os testes específicos de patógenos e as calibrações longas podem ser executados separadamente, conforme os comandos acima.
+
+## O que existe atualmente
+
+### Fundação ambiental
+
+- Grade espacial 2D e estado do mundo organizado por células.
+- Relógio de simulação com passo de tempo horário.
+- Geração de terreno e parâmetros configuráveis de bioma.
+- Ciclo solar e cálculo de temperatura.
+- Configuração inicial da Várzea do Sol Manchado, incluindo parâmetros sazonais de precipitação.
+- Componentes de água no solo, água subterrânea e água superficial, com evaporação e processos básicos de armazenamento e troca.
+- Interface e visualização das variáveis ambientais já implementadas.
+
+### Limitações ambientais conhecidas
+
+A fundação hidrológica ainda não representa uma rede de drenagem completa. Em particular, ainda precisam ser implementados e validados:
+
+- Escoamento lateral entre células.
+- Canal principal de rio com entrada, saída e pulso sazonal de cheia.
+- Corixos e conexões entre áreas alagadas.
+- Formação e drenagem dinâmica de lagoas.
+- Inundação e retração das águas ao longo das estações.
+- Balanço hídrico integrado, incluindo fluxos pelas bordas do mapa.
+
+O clima também ainda precisa evoluir para incluir e validar os processos atmosféricos previstos no planejamento, como vento, umidade, nuvens e chuva com dinâmica espacial. A precipitação configurada atualmente não deve ser confundida com um modelo meteorológico completo.
+
+### Criaturas, evolução e patógenos
+
+O planejamento do modelo populacional considera dez espécies iniciais e quatro características evolutivas: temperatura ideal, tolerância à seca, resistência à Fuligem Mística e tamanho.
+
+O motor de tempo longo e o módulo de patógenos ainda são **protótipos separados do ambiente horário da Várzea**. A calibração atual dos três patógenos demonstra o funcionamento do módulo no ambiente de teste, mas seus resultados deverão ser recalibrados quando houver integração com os resumos ambientais reais da Várzea.
+
+A integração entre o motor horário e o motor de tempo longo ainda é uma etapa pendente. Portanto, os resultados antigos de 100.000 anos não devem ser usados como resultados finais do simulador.
+
+Consulte [docs/CALIBRACAO_PATOGENOS.md](docs/CALIBRACAO_PATOGENOS.md) para os critérios, resultados e limitações da calibração experimental.
+
+## Próximas etapas
+
+A ordem de desenvolvimento aprovada está registrada em [docs/DECISOES.md](docs/DECISOES.md). Em resumo:
+
+1. Estabilizar a infraestrutura, os testes e o desempenho.
+2. Completar a hidrologia da Várzea, incluindo rios, corixos, cheias e conservação de massa.
+3. Completar e validar os processos climáticos.
+4. Implementar a Fuligem Mística como sistema ambiental com balanço de massa.
+5. Gerar resumos ambientais anuais e integrar os motores horário e de tempo longo.
+6. Recalibrar evolução e patógenos no ambiente integrado.
+7. Validar execuções de 200.000 anos com múltiplas sementes e controle sem patógenos.
+
+## Documentação
+
+- [Arquitetura](docs/ARQUITETURA.md) — estrutura e princípios técnicos planejados para o simulador.
+- [Decisões de projeto](docs/DECISOES.md) — escopo aprovado, critérios e ordem de desenvolvimento.
+- [Ideias em avaliação](docs/IDEIAS.md) — propostas que ainda não foram aprovadas para implementação.
+- [Calibração dos patógenos](docs/CALIBRACAO_PATOGENOS.md) — metodologia, resultados experimentais e limitações.
+- [Resultados antigos de 100.000 anos](docs/RESULTADOS_100MIL.md) — material de protótipo; não representa resultados finais validados.
+
+## Princípios do projeto
+
+- Reprodutibilidade: mesma semente e mesmos parâmetros devem produzir resultados reproduzíveis.
+- Conservação: água e outras substâncias físicas devem ter balanço de massa verificável.
+- Separação de sistemas: os módulos ambientais devem operar sobre um estado de mundo compartilhado, com ordem de atualização definida.
+- Validação antes de expansão: novas funcionalidades só avançam depois que os sistemas existentes forem testados.
+- Rigor acima de resultados chamativos: resultados devem informar sementes, parâmetros, limitações e critérios de validação.

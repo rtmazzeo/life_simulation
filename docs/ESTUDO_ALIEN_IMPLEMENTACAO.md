@@ -458,7 +458,7 @@ Para cada cenário:
 
 - **Não copiar os valores do ALIEN.** Probabilidades, sigma e limiar de linhagem dependem da escala e da representação do outro simulador.
 - **Não introduzir genes estruturais, redes neurais ou indivíduos persistentes.** Isso mudaria o modelo populacional aprovado.
-- **Não adicionar novas características evolutivas.** As quatro atuais permanecem o escopo.
+- **Escopo histórico do estudo:** no momento do diagnóstico original, quatro características estavam aprovadas. Essa restrição foi posteriormente atualizada pela decisão documentada em DECISOES.md, que aprovou a quantidade de segmentos corporais como quinta característica. Não inferir que ela já esteja implementada.
 - **Não criar espécies por simples divergência estatística.** Linhagem não é sinônimo de espécie.
 - **Não calibrar evolução com o ambiente sintético atual.** Integração com o motor horário é pré-requisito.
 - **Não interpretar maior variância como evolução necessariamente melhor.** Mutações podem ser neutras ou prejudiciais; a seleção deve determinar seus efeitos.
@@ -479,6 +479,33 @@ O estudo está concluído quando a equipe consegue explicar:
 - como o custo computacional permanece compatível com 200.000 anos.
 
 **Resultado:** aproveitar mutação gaussiana, herança associada a gerações, separação dos mecanismos evolutivos, ancestralidade de linhagens e metodologia experimental. Manter o modelo populacional regional e a arquitetura ambiental próprios do Evolution Simulator.
+
+## Adendo — decisão posterior sobre morfologia segmentada (30/12/2026)
+
+Este estudo foi escrito quando o escopo aprovado continha quatro características evolutivas. Posteriormente, o projeto aprovou uma quinta característica: **quantidade de segmentos corporais**. Este adendo atualiza o escopo da proposta sem alterar o diagnóstico histórico do código observado durante o estudo.
+
+### Modelo morfológico aprovado
+
+- A quantidade de segmentos é inteira e hereditária, com mutações raras de +1 ou −1. Limites anatômicos deverão ser definidos por espécie; não há um limite universal aprovado.
+- Cada segmento oferece até dois espaços para apêndices.
+- Quantidade de segmentos, ocupação dos espaços e tipo de apêndice são dimensões separadas. Exemplos de tipos incluem braços, pernas e asas. As regras genéticas detalhadas de ocupação e tipo ainda precisam ser especificadas.
+- Árvores e Nepentes têm a característica como **não aplicável**, não como zero.
+- Construção e manutenção de segmentos/apêndices, além de movimento e coordenação, impõem demanda metabólica. O custo deve afetar crescimento, reprodução ou sobrevivência pelo orçamento metabólico existente, sem criar uma segunda reserva de energia.
+
+### Consequências para a adaptação das ideias do ALIEN
+
+1. A arquitetura populacional agregada continua válida: não é necessário introduzir indivíduos persistentes ou genomas estruturais completos.
+2. A quinta característica exige estender os vetores e estruturas de características, mas não deve ser tratada como um quinto número contínuo comum. É uma variável inteira com limites e mutações discretas.
+3. A variância gaussiana proposta para características contínuas não deve ser aplicada automaticamente à contagem de segmentos. A distribuição dessa característica deve respeitar valores inteiros e limites anatômicos; uma representação por frequências ou outra estatística discreta deverá ser escolhida na implementação.
+4. Apêndices não devem ser codificados como parte da contagem de segmentos. A capacidade máxima de dois espaços por segmento impõe uma restrição de consistência entre contagem e ocupação.
+5. Custos morfológicos entram como demanda metabólica e pressão seletiva ecológica. Não devem ser adicionados como uma pontuação de fitness independente nem cobrados duas vezes.
+6. Os testes de evolução deverão cobrir mutações discretas, limites por espécie, não aplicabilidade em plantas, ocupação dos espaços, compatibilidade anatômica e efeitos metabólicos.
+
+**Estado de implementação:** decisão aprovada e documentada; ainda não implementada. O código descrito nas seções de diagnóstico deste estudo permanece como fotografia histórica do protótipo com quatro características. A arquitetura e o plano de implementação devem ser atualizados antes de codificar a quinta característica.
+
+Consulte DECISOES.md para a decisão normativa vigente.
+
+---
 
 ## 12. Referências
 

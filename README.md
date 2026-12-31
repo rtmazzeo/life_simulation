@@ -42,6 +42,13 @@ godot --headless --path . -s tests/long_tests.gd
 
 # Testes específicos da calibração de patógenos
 godot --headless --path . -s tests/pathogen_tests.gd
+
+# Hidrologia (rio, cheia, balanço de massa) e clima (chuva, eventos, temperatura)
+godot --headless --path . -s tests/hydrology_tests.gd
+godot --headless --path . -s tests/climate_tests.gd
+
+# Benchmark de desempenho do motor ambiental (não faz parte do CI)
+godot --headless --path . -s benchmarks/benchmark_ambiente.gd -- 2 1 2 3
 ```
 
 O workflow em `.github/workflows/testes.yml` executa verificações com Godot 4.7.2 em eventos de Pull Request e atualizações da branch principal. Os testes específicos de patógenos e as calibrações longas podem ser executados separadamente, conforme os comandos acima.
@@ -56,6 +63,9 @@ O workflow em `.github/workflows/testes.yml` executa verificações com Godot 4.
 - Ciclo solar e cálculo de temperatura.
 - Configuração inicial da Várzea do Sol Manchado, incluindo parâmetros sazonais de precipitação.
 - Componentes de água no solo, água subterrânea e água superficial, com evaporação e processos básicos de armazenamento e troca.
+- Hidrologia da Várzea: rio com entrada pela borda norte e saída pela sul, corixos, lagoas, capões, cheia sazonal e balanço de massa explícito (`docs/HIDROLOGIA.md`).
+- Clima integrado: chuva por eventos calibrada, frentes frias, ondas de calor, veranicos, vento, umidade e rio acoplado à chuva da bacia (`docs/CLIMA.md`).
+- Benchmark de referência do motor ambiental em `docs/BENCHMARK.md`.
 - Interface e visualização das variáveis ambientais já implementadas.
 
 ### Limitações ambientais conhecidas

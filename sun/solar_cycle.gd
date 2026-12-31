@@ -51,7 +51,7 @@ func step(world: WorldState, biome: BiomeConfig, clock: SimClock) -> void:
 	var east := -cos(declination) * sin(solar_hour_angle)
 	var north := cos(latitude) * sin(declination) - sin(latitude) * cos(declination) * cos(solar_hour_angle)
 	var sun := Vector3(east, -north, elevation).normalized()
-	var intensity := biome.solar_intensity
+	var intensity := biome.solar_intensity * (1.0 - biome.cloud_light_reduction * world.cloud_cover)
 	var light := world.light
 	var nx := _nx
 	var ny := _ny

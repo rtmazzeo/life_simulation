@@ -32,7 +32,10 @@ static func _generate_fractal(world: WorldState, biome: BiomeConfig, seed_value:
 static func _floodplain_surface(biome: BiomeConfig, y: int, height: int) -> float:
 	return 4.0 + biome.floodplain_drop_m * (1.0 - float(y) / maxf(float(height - 1), 1.0))
 
+## Quantidade escalada pela área do mapa. Zero desliga o elemento; acima de zero, mínimo 1.
 static func _count(base: int, world: WorldState) -> int:
+	if base <= 0:
+		return 0
 	var ratio := float(world.size()) / 9216.0
 	return maxi(1, roundi(base * ratio))
 

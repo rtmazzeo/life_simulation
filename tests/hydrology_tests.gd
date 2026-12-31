@@ -306,6 +306,15 @@ func test_terrain_structure() -> void:
 				floodplain_mean += w.altitude[i]
 				floodplain_n += 1
 	check(capao_mean / capao_n > floodplain_mean / floodplain_n, "capões ficam acima da média da várzea")
+	var empty := config.duplicate()
+	empty.lagoa_count = 0
+	empty.corixo_count = 0
+	empty.capao_count = 0
+	var bare := Simulation.new(empty, 96, 96, 1).world
+	var found := {}
+	for f in bare.landform:
+		found[f] = true
+	check(not found.has(WorldState.Landform.LAGOA) and not found.has(WorldState.Landform.CORIXO) and not found.has(WorldState.Landform.CAPAO), "contagem zero não cria lagoas, corixos nem capões")
 	var altitude_ok := true
 	for h in w.altitude:
 		if h < config.min_altitude_m or h > config.max_altitude_m:

@@ -49,3 +49,4 @@ lagoa_count = 5
 capao_count = 7
 surface_exchange_coefficient = 0.25
 edge_drainage_fraction_hour = 0.1
+temperature_weather_offset_c = 1.5

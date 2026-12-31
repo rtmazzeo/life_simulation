@@ -117,5 +117,17 @@ func _refresh() -> void:
 		for t in _daily_temps:
 			mean += t / _daily_temps.size()
 	var sun := "noite" if sim.world.sun_intensity <= 0.0 else "%d%%" % roundi(sim.world.sun_intensity * 100)
-	_info.text = "Ano %d · mês %d · dia %d\nHorário: %02d:00\n\nTemperatura atual: %.1f °C\nMédia (24 h): %.1f °C\nLuz solar: %s\n\nVazão do rio: %.1f m³/s\nÁgua superficial: %.1f mm\nUmidade do solo: %.1f mm\nLençol subterrâneo: %.1f mm\nChuva acumulada: %.1f mm\nEvaporação acumulada: %.1f mm" % [
-		c.year(), c.month(), c.day_of_month(), c.hour(), now, mean, sun, sim.world.river_discharge_m3s, WorldState.average(sim.world.surface_water_mm), WorldState.average(sim.world.soil_water_mm), WorldState.average(sim.world.groundwater_mm), sim.world.total_rainfall_mm, sim.world.total_evaporation_mm]
+	_info.text = "Ano %d · mês %d · dia %d\nHorário: %02d:00\n\nTemperatura atual: %.1f °C\nMédia (24 h): %.1f °C\nLuz solar: %s\n\nTempo: %s\nVento: %.1f m/s (de %s)\nNuvens: %d%%  ·  Umidade relativa: %d%%\nChuva agora: %.1f mm/h\n\nVazão do rio: %.1f m³/s\nÁgua superficial: %.1f mm\nUmidade do solo: %.1f mm\nLençol subterrâneo: %.1f mm\nChuva acumulada: %.1f mm\nEvaporação acumulada: %.1f mm" % [
+		c.year(), c.month(), c.day_of_month(), c.hour(), now, mean, sun, sim.world.weather_text, _wind_speed(), _wind_from(), roundi(sim.world.cloud_cover * 100.0), roundi(100.0 * sim.world.vapor_pressure_kpa / Climate.saturation_kpa(now)), sim.world.regional_rain_mm_hour, sim.world.river_discharge_m3s, WorldState.average(sim.world.surface_water_mm), WorldState.average(sim.world.soil_water_mm), WorldState.average(sim.world.groundwater_mm), sim.world.total_rainfall_mm, sim.world.total_evaporation_mm]
+
+func _wind_speed() -> float:
+	return Vector2(sim.world.wind_x, sim.world.wind_y).length()
+
+## Direção de onde o vento sopra, em pontos cardeais.
+func _wind_from() -> String:
+	var wind := Vector2(sim.world.wind_x, sim.world.wind_y)
+	if wind.length() < 0.05:
+		return "calmaria"
+	var bearing := fposmod(rad_to_deg(atan2(-wind.x, wind.y)), 360.0)
+	var names := ["N", "NE", "L", "SE", "S", "SO", "O", "NO"]
+	return names[int(roundf(bearing / 45.0)) % 8]

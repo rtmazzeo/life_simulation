@@ -2,8 +2,8 @@ class_name MapRenderer
 extends TextureRect
 ## Desenha o mapa como uma imagem (1 pixel por célula). Só lê o estado.
 
-enum Layer { TERRAIN, TEMPERATURE, ALTITUDE, LIGHT, SURFACE_WATER, SOIL_MOISTURE, LANDFORM }
-const LAYER_NAMES := ["Terreno", "Temperatura", "Altitude", "Iluminação", "Água superficial", "Umidade do solo", "Formas do relevo"]
+enum Layer { TERRAIN, TEMPERATURE, ALTITUDE, LIGHT, SURFACE_WATER, SOIL_MOISTURE, LANDFORM, RAIN, HUMIDITY }
+const LAYER_NAMES := ["Terreno", "Temperatura", "Altitude", "Iluminação", "Água superficial", "Umidade do solo", "Formas do relevo", "Chuva (mm/h)", "Umidade relativa"]
 const LANDFORM_COLORS := [Color("9a8f6a"), Color("b5c77a"), Color("1769aa"), Color("4f9fd1"), Color("2d4f9e"), Color("2f6b3a")]
 const SOIL_COLORS := [Color("d8c58a"), Color("8a6a45"), Color("a2583f"), Color("8b8b8f")]
 
@@ -45,6 +45,13 @@ func _color(world: WorldState, biome: BiomeConfig, i: int) -> Color:
 			return Color("d8c58a").lerp(Color("183f2b"), clampf(world.soil_water_mm[i] / maxf(biome.soil_storage_capacity_mm, 1.0), 0.0, 1.0))
 		Layer.LANDFORM:
 			return LANDFORM_COLORS[world.landform[i]]
+		Layer.RAIN:
+			var rain := clampf(world.rainfall_mm_hour[i] / 25.0, 0.0, 1.0)
+			return Color("20242c").lerp(Color("4aa3ff"), sqrt(rain))
+		Layer.HUMIDITY:
+			var saturation := Climate.saturation_kpa(world.temperature[i])
+			var rh := clampf(world.vapor_pressure_kpa / maxf(saturation, 0.01), 0.0, 1.0)
+			return Color("c9a14a").lerp(Color("2f7fc1"), rh)
 		_:
 			var base: Color = SOIL_COLORS[world.soil[i]]
 			var relief := clampf(0.8 + 0.3 * height + 0.8 * (world.grad_x[i] + world.grad_y[i]) / biome.cell_size, 0.7, 1.2)

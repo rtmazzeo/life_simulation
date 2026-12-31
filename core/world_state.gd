@@ -42,6 +42,17 @@ var total_river_in_mm := 0.0       # água que o rio traz pela borda de entrada
 var total_river_out_mm := 0.0      # água que o rio leva pela borda de saída
 var river_discharge_m3s := 0.0
 
+## Estado do tempo (regional) escrito pelo sistema Climate.
+var climate_active := false          # quando verdadeiro, a vazão do rio vem do clima
+var cloud_cover := 0.0               # 0 = céu limpo, 1 = encoberto
+var vapor_pressure_kpa := 2.0        # pressão de vapor do ar (regional)
+var wind_x := 0.0                    # m/s, positivo para leste
+var wind_y := 0.0                    # m/s, positivo para sul (eixo y do mapa)
+var temp_anomaly_c := 0.0            # desvio regional por frentes, ondas de calor etc.
+var mean_temperature_c := 26.0       # média do mapa na última hora (escrita por Temperature)
+var regional_rain_mm_hour := 0.0     # chuva média no mapa na hora atual
+var weather_text := "Estável"
+
 func _init(w: int, h: int) -> void:
 	width = w
 	height = h

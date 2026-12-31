@@ -45,7 +45,6 @@ extends Resource
 @export var infiltration_rock_mm_hour := 0.2
 @export var soil_drainage_fraction_hour := 0.0015
 @export var groundwater_release_fraction_hour := 0.00015
-@export var evaporation_temperature_factor := 0.035
 
 @export_group("Rio e várzea")
 ## Quando falso, o terreno é um relevo fractal simples e não há rio.
@@ -78,3 +77,40 @@ extends Resource
 @export_range(0.0, 0.25) var surface_exchange_coefficient := 0.25
 ## Fração da água superficial que sai por hora pela borda sul (jusante).
 @export_range(0.0, 1.0) var edge_drainage_fraction_hour := 0.10
+
+@export_group("Clima")
+## Variação de ano para ano da chuva (desvio-padrão relativo).
+@export_range(0.0, 0.6) var rain_interannual_variability := 0.18
+## Fração da chuva que vem de frentes (a restante é convectiva) na estação mais úmida; cresce na seca.
+@export_range(0.0, 1.0) var frontal_share_wet := 0.35
+@export_range(0.0, 1.0) var frontal_share_dry := 0.80
+## Veranicos (pausas de 7–20 dias na estação chuvosa) por ano, em média.
+@export var veranicos_per_year := 1.0
+## Ondas de calor por ano (agosto–novembro), em média, e aquecimento (°C).
+@export var heat_waves_per_year := 1.5
+@export var heat_wave_warming_c := 4.0
+## Resfriamento por frente fria na seca (friagem) e por frente na estação chuvosa (°C).
+@export var friagem_cooling_c := 8.0
+@export var front_cooling_wet_c := 2.5
+## Redução máxima da luz com céu totalmente encoberto.
+@export_range(0.0, 1.0) var cloud_light_reduction := 0.65
+## Efeito do relevo na chuva (± fração), conforme o vento sopra morro acima ou abaixo.
+@export_range(0.0, 0.8) var orographic_gain := 0.25
+## Irregularidade espacial das tempestades convectivas (0 = chuva uniforme).
+@export_range(0.0, 2.0) var storm_patchiness := 1.1
+## Vento: velocidade média (m/s) e direção de onde sopra (graus, 0 = norte, 90 = leste).
+@export var wind_mean_speed_ms := 2.5
+@export_range(0.0, 360.0) var wind_prevailing_from_deg := 60.0
+## Acréscimo de evaporação por m/s de vento.
+@export var wind_evaporation_gain := 0.05
+## Resfriamento de células alagadas de dia e do ar frio acumulado nas baixadas à noite (°C).
+@export var water_cooling_c := 1.2
+@export var cold_pool_cooling_c := 1.5
+## Amplitude sazonal da umidade relativa e tempo de resposta do rio à chuva da bacia (dias).
+@export_range(0.0, 0.4) var humidity_seasonal_amplitude := 0.14
+@export var river_basin_response_days := 40.0
+## Déficit de pressão de vapor (kPa) em que a evaporação potencial vale `dry_season_evaporation_mm_day`.
+@export var evaporation_reference_vpd_kpa := 1.5
+## Soma à temperatura de referência para que a média do ano simulado (com nuvens, frentes,
+## bolsão de ar frio e água) coincida com `temperature_mean`. Medida com o relatório de clima.
+@export var temperature_weather_offset_c := 0.0

@@ -3,10 +3,9 @@
 Sistema `Soot` (`soot/soot.gd`), fontes em `soot/soot_source.gd`, parâmetros em `BiomeConfig` (grupos "Fuligem: …").
 Testes: `tests/soot_tests.gd` (cenários A–F do adendo). Benchmark: `benchmarks/benchmark_fuligem.gd`.
 
-## Os seis reservatórios (interpretação a confirmar)
+## Os seis reservatórios oficiais
 
-O adendo define três compartimentos (ar, solo, água) e cita sedimentos, material vitrificado e remoção. Os
-"seis reservatórios" não estão numerados no texto; esta é a lista adotada:
+Por decisão explícita do autor após o merge do PR #13, a decomposição abaixo fica oficializada como arquitetura do projeto. O adendo original não enumerava formalmente os seis compartimentos; esta interpretação foi aprovada e deixa de ser uma questão em aberto:
 
 | # | Reservatório | O que guarda |
 |---|---|---|
@@ -15,7 +14,7 @@ O adendo define três compartimentos (ar, solo, água) e cita sedimentos, materi
 | 3 | **Água** | fuligem em suspensão/dissolvida na lâmina d'água; viaja com o escoamento e o rio |
 | 4 | **Sedimento** | leito de rios, corixos e lagoas; **memória ambiental** |
 | 5 | **Vitrificado** | crosta permanente; sumidouro irreversível |
-| 6 | **Removido** | o que saiu do sistema: vento na borda, rio, escoamento da borda sul, degradação natural |
+| 6 | **Removido** | ledger cumulativo do que saiu do sistema: vento na borda, rio, escoamento da borda sul e degradação natural |
 
 Cada reservatório guarda **massa em gramas por célula e por elemento** (`fogo`, `gelo`, `eletricidade`,
 `putrefacao`; lista configurável em `soot_elements`). Densidade = massa / área da célula.
@@ -66,6 +65,7 @@ limpo → traço → acumulado → saturado → queima. O botão "Fonte de fulig
 ## Limites e pontos em aberto
 
 - **Parâmetros são valores de partida, sem calibração** (não há dados reais). Testes verificam direção e conservação, não quantidade.
+- A escolha e o significado dos seis reservatórios estão oficialmente aprovados: ar, solo, água, sedimento, vitrificado e removido. O reservatório removido é contabilidade de saída, não um compartimento físico ativo no mapa.
 - A advecção é um transporte efetivo (fração por m/s por hora), não uma integração física do vento a 30 m/célula.
 - A água leva fuligem proporcionalmente aos fluxos da hora; não há concentração explícita nem diluição pelo rio (simplificação).
 - **Desempenho:** ver `docs/BENCHMARK.md`. Com 4 elementos espalhados pelo mapa o custo passa da meta de 8 ms/h.

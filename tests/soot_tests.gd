@@ -305,20 +305,39 @@ func test_elements() -> void:
 	var el := Soot.emitted_g(sim3.world, 2)
 	check(absf(f - 2.0 * el) < 1.0 and Soot.emitted_g(sim3.world, 1) == 0.0, "mistura 50/25/25 emitida por elemento (%.0f / %.0f g)" % [f, el])
 
+## Custo RELATIVO (mesmo processo, mesma carga). Limites absolutos em ms dependem da máquina — o runner da CI
+## variou de 7,5 a 12,9 ms/h no mesmo código — e ficam no benchmark (benchmarks/benchmark_fuligem.gd).
 func test_inactive_cost() -> void:
-	print("Custo")
-	var sim := new_sim(96, 1)
-	sim.step(48)
-	var t0 := Time.get_ticks_usec()
-	sim.step(240)
-	var base_ms := (Time.get_ticks_usec() - t0) / 240000.0
-	var soot := soot_of(sim)
-	var c := upland_near(sim.world, 30, 30)
+	print("Custo relativo")
+	var with_soot := new_sim(96, 1)
+	var without := new_sim(96, 1)
+	for k in range(without.systems.size() - 1, -1, -1):
+		if without.systems[k] is Soot:
+			without.systems.remove_at(k)
+	with_soot.step(48)
+	without.step(48)
+	var dormant := 1e18
+	var bare := 1e18
+	for round in 3:   # alternados; vale o menor tempo de cada lado (descarta picos de carga)
+		var t0 := Time.get_ticks_usec()
+		with_soot.step(80)
+		dormant = minf(dormant, float(Time.get_ticks_usec() - t0))
+		t0 = Time.get_ticks_usec()
+		without.step(80)
+		bare = minf(bare, float(Time.get_ticks_usec() - t0))
+	var soot := soot_of(with_soot)
+	var c := upland_near(with_soot.world, 30, 30)
 	soot.add_source(SootSource.industrial(c.x, c.y, 20000.0, mix([0.4, 0.2, 0.2, 0.2])))
-	sim.step(24 * 90)   # deixa a pluma se espalhar
-	t0 = Time.get_ticks_usec()
-	sim.step(240)
-	var with_ms := (Time.get_ticks_usec() - t0) / 240000.0
-	print("  ambiente sem fuligem: %.2f ms/h · com fuligem (4 elementos, mapa 96×96): %.2f ms/h" % [base_ms, with_ms])
-	check(base_ms < 12.0, "sem fonte, a fuligem quase não custa")
-	check(with_ms < 20.0, "com fuligem espalhada, custo dentro de um teto seguro")
+	with_soot.step(24 * 90)   # deixa a pluma se espalhar
+	var active := 1e18
+	var bare2 := 1e18
+	for round in 3:
+		var t0 := Time.get_ticks_usec()
+		with_soot.step(80)
+		active = minf(active, float(Time.get_ticks_usec() - t0))
+		t0 = Time.get_ticks_usec()
+		without.step(80)
+		bare2 = minf(bare2, float(Time.get_ticks_usec() - t0))
+	print("  sem Fuligem: %.2f ms/h · Fuligem dormente: %.2f ms/h · Fuligem espalhada (4 elementos): %.2f ms/h" % [bare / 80000.0, dormant / 80000.0, active / 80000.0])
+	check(dormant < bare * 1.25, "sem fonte a Fuligem quase não custa (×%.2f do ambiente sem Fuligem)" % (dormant / bare))
+	check(active < bare2 * 4.0, "Fuligem espalhada custa menos de 4× o ambiente sem ela (×%.2f)" % (active / bare2))

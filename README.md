@@ -106,6 +106,11 @@ A ordem de desenvolvimento aprovada está registrada em [docs/DECISOES.md](docs/
 - [Arquitetura](docs/ARQUITETURA.md) — estrutura e princípios técnicos planejados para o simulador.
 - [Decisões de projeto](docs/DECISOES.md) — escopo aprovado, critérios e ordem de desenvolvimento.
 - [Ideias em avaliação](docs/IDEIAS.md) — propostas que ainda não foram aprovadas para implementação.
+- [Hidrologia da Várzea](docs/HIDROLOGIA.md) — rio, cheia, corixos, lagoas e escoamento lateral.
+- [Clima](docs/CLIMA.md) — chuva por eventos, frentes, umidade e acoplamento com a hidrologia.
+- [Fuligem Mística](docs/FULIGEM.md) — seis reservatórios oficiais, elementos, transporte, efeitos e balanço de massa.
+- [Resumos ambientais anuais](docs/RESUMOS_ANUAIS.md) — agregação regional e exportação CSV.
+- [Benchmark ambiental](docs/BENCHMARK.md) — desempenho e resultados de referência.
 - [Calibração dos patógenos](docs/CALIBRACAO_PATOGENOS.md) — metodologia, resultados experimentais e limitações.
 - [Resultados antigos de 100.000 anos](docs/RESULTADOS_100MIL.md) — material de protótipo; não representa resultados finais validados.
 

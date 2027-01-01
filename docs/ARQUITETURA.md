@@ -267,5 +267,10 @@ A ordem pode ser alterada somente mediante decisão documentada em `docs/DECISOE
 
 - [README](../README.md) — visão geral, estado atual e instruções de execução.
 - [Decisões de projeto](DECISOES.md) — escopo aprovado e prioridades.
+- [Hidrologia](HIDROLOGIA.md) — rede hídrica e balanço.
+- [Clima](CLIMA.md) — processos atmosféricos integrados.
+- [Fuligem Mística](FULIGEM.md) — reservatórios, elementos, transporte e efeitos.
+- [Resumos anuais](RESUMOS_ANUAIS.md) — contrato atual de agregação regional.
+- [Benchmark](BENCHMARK.md) — desempenho medido.
 - [Ideias em avaliação](IDEIAS.md) — propostas ainda não aprovadas.
 - [Calibração dos patógenos](CALIBRACAO_PATOGENOS.md) — método, resultados e limitações experimentais.

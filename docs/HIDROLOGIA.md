@@ -16,14 +16,9 @@ voltam a ele, com leito acima do canal), **lagoas** (depressões fechadas) e **c
 Biomas sem `river_enabled` continuam com o relevo fractal anterior.
 
 **Hidrologia** (`hydrology/hydrology.gd`), a cada hora, nesta ordem:
-1. **Vertical:** chuva + água superficial infiltram (agora a água parada também recarrega o solo),
-   evaporam, percolam e recarregam o lençol.
-2. **Rio:** a vazão (estiagem + pulso gaussiano de cheia, pico em ~abril) entra na célula 0 do
-   canal. O canal retém um nível dado pela curva-chave (profundidade ∝ vazão^0,7) e passa o
-   excedente rio abaixo; o que passa da última célula sai do mapa.
-3. **Lateral:** vizinhos trocam água pela diferença de nível (fundo + lâmina). É assim que o rio
-   transborda, enche corixos e lagoas e depois recebe a água de volta quando o nível cai. A água
-   que chega à borda sul fora do canal sai por `edge_drainage_fraction_hour`.
+1. **Vertical:** chuva e água superficial infiltram, evaporam, percolam e recarregam o lençol.
+2. **Rio:** a vazão de entrada é fornecida pelo clima integrado, que responde à chuva da bacia por uma média móvel com atraso; em cenários sem `Climate`, testes isolados podem usar a curva de referência. O canal retém nível pela curva-chave e passa o excedente rio abaixo.
+3. **Lateral:** vizinhos trocam água pela diferença de nível (fundo + lâmina). O rio transborda, enche corixos e lagoas e recebe água de volta quando o nível cai. A água que chega à borda sul fora do canal sai por `edge_drainage_fraction_hour`.
 
 **Por que não D8 estático:** uma rede de drenagem de uma direção por célula não consegue
 representar o transbordamento do rio nem o retorno da água (fluxo bidirecional). O estudo
@@ -45,9 +40,7 @@ depende da ordem de varredura; é determinístico.
 - Área com mais de 50 mm de água: ~5–7% na seca (canal + lagoas + corixos), 55–58% no pico da cheia
   (março–maio), voltando a ~7% em julho. O pulso se repete entre anos (57% e 58%).
 - Capões ficam como ilhas durante a cheia.
-- **Desempenho:** custo total estável em **~8,5 ms/h** o ano todo (antes: 38 ms/h). Por sistema:
-  luz 0,45, temperatura 0,8, hidrologia ~7,2 (vertical ~4 + lateral ~3,6). A meta era 8 ms/h;
-  falta ~6%. Opções: pular linhas secas na varredura lateral ou, se necessário, GDExtension.
+- **Desempenho histórico:** os benchmarks v1/v2 estão em `docs/BENCHMARK.md`; após clima, o total ficou em 7,73–7,90 ms/h na configuração de referência, antes da Fuligem. Não comparar diretamente números de máquinas, configurações ou versões diferentes.
 
 ## Parâmetros novos (`BiomeConfig`)
 
@@ -59,10 +52,9 @@ não calibrados**: a cheia hoje cobre quase toda a várzea e deve ser calibrada 
 
 ## Limites conhecidos
 
-- A vazão do rio é uma curva fixa; não responde à chuva da região (virá com o clima).
-- Sem fluxo lateral subterrâneo; infiltração da água parada usa as taxas por solo existentes.
-- Leito do canal com 1 célula (30 m); velocidade do rio não é modelada, o canal passa o
-  excedente na mesma hora.
+- A vazão do rio é acoplada à chuva da bacia pelo sistema climático; não é uma previsão hidrológica calibrada com observações reais.
+- Não há fluxo lateral subterrâneo; infiltração da água parada usa as taxas por solo existentes.
+- Leito do canal com 1 célula (30 m); velocidade do rio não é modelada, o canal passa o excedente na mesma hora.
 - Mapas com `river_enabled = false` também ganham escoamento lateral e drenagem pela borda sul.
 
 ## Testes

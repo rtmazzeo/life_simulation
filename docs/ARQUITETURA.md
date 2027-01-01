@@ -3,7 +3,7 @@
 **Engine:** Godot 4.7.2  
 **Linguagem:** GDScript  
 **Ambiente de referência:** Várzea do Sol Manchado  
-**Estado:** fundação ambiental em desenvolvimento; motor de tempo longo ainda separado.
+**Estado:** motor ambiental horário com hidrologia, clima, Fuligem Mística e resumos anuais implementados; integração com o motor de tempo longo pendente.
 
 Este documento descreve o que está implementado hoje, distingue protótipos de sistemas integrados e registra a arquitetura-alvo. Ele substitui a descrição antiga que dizia que nada havia sido programado.
 
@@ -19,7 +19,7 @@ Princípios técnicos:
 - **Passo fixo:** a simulação avança por passos horários; acelerar significa executar mais passos, não alterar a duração física do passo.
 - **Estado compartilhado:** os sistemas ambientais leem e atualizam os arrays do mesmo `WorldState`, numa ordem definida pelo motor.
 - **Reprodutibilidade:** sementes e parâmetros devem permitir repetir experimentos.
-- **Conservação:** água e, futuramente, Fuligem Mística devem ter balanços de massa explícitos e testáveis.
+- **Conservação:** água e Fuligem Mística têm balanços de massa explícitos e testáveis; isso não substitui calibração física.
 - **Validação antes de expansão:** novas camadas só devem ser consideradas confiáveis depois de testes funcionais, testes de longa duração e benchmarks.
 - **Distinção entre protótipo e integração:** resultados do motor de tempo longo não são resultados do ambiente horário enquanto os dois não compartilharem dados ambientais reais.
 
@@ -42,13 +42,7 @@ Na inicialização, o motor:
 3. gera o terreno a partir da configuração e da semente;
 4. instancia e prepara os sistemas ambientais.
 
-A ordem atualmente registrada em `core/simulation.gd` é:
-
-```text
-Relógio → Ciclo solar → Temperatura → Hidrologia
-```
-
-A ordem real deve ser atualizada neste documento sempre que novos sistemas forem adicionados ao array `systems`.
+A ordem de execução inclui relógio, ciclo solar, clima/temperatura, hidrologia e Fuligem Mística, com a agregação anual coletando os estados produzidos pelo motor. A ordem exata e dependências devem ser conferidas em `core/simulation.gd` sempre que os sistemas forem alterados.
 
 ### 2.2 Estado espacial (`core/world_state.gd`)
 
@@ -84,39 +78,21 @@ Esses valores são parâmetros de configuração do modelo, não uma afirmação
 
 ### 2.4 Sistemas ambientais integrados
 
-No motor horário, os sistemas atualmente instanciados por `Simulation.reset()` são:
+O motor horário integra os sistemas abaixo. Os nomes dos módulos e a ordem exata devem permanecer sincronizados com `core/simulation.gd`.
 
-| Sistema | Estado | Responsabilidade atual |
+| Sistema | Estado | Responsabilidade |
 |---|---|---|
-| `SolarCycle` | Integrado | Calcula insolação e iluminação por célula a partir do ciclo solar. |
-| `Temperature` | Integrado | Atualiza a temperatura por célula usando os dados ambientais disponíveis. |
-| `Hydrology` | Integrado, inicial | Atualiza chuva parametrizada, infiltração, armazenamento, evaporação, percolação e liberação subterrânea. |
-
-A lista acima descreve a integração efetiva no motor, não todo o planejamento futuro.
+| Ciclo solar | Integrado | Insolação e iluminação por célula. |
+| Clima/temperatura | Integrado | Chuva por eventos, vento, umidade, frentes, ondas de calor, veranicos e temperatura. |
+| Hidrologia | Integrado | Canal principal, cheia sazonal, escoamento lateral, corixos, lagoas e balanço hídrico. |
+| Fuligem Mística (`Soot`) | Integrado | Emissão, seis reservatórios, transporte, transformações, efeitos e conservação de massa por elemento. |
+| Resumos anuais (`EnvironmentSummary`) | Implementado | Agrega variáveis por região e ano e exporta CSV; ainda não alimenta o LongSim. |
 
 ### 2.5 Hidrologia atual
 
-O módulo `hydrology/hydrology.gd` implementa um balanço hídrico inicial por célula:
+A hidrologia conectada da Várzea implementa canal principal com entrada e saída, pulso sazonal de cheia, escoamento lateral, corixos, lagoas e capões, inundação/retração e balanço de massa. Os testes e os resultados de referência estão descritos em `docs/HIDROLOGIA.md` e `docs/BENCHMARK.md`.
 
-- precipitação horária parametrizada a partir da precipitação anual e dos pesos mensais;
-- variação sazonal e espacial determinística da chuva;
-- infiltração limitada pela capacidade do solo e pela classe de solo;
-- armazenamento de água no solo;
-- excesso de chuva acumulado como água superficial;
-- evaporação retirada primeiro da água superficial e depois do solo;
-- percolação do solo para a água subterrânea;
-- liberação subterrânea para a água superficial local.
-
-**Limitações conhecidas do código atual:**
-
-- `runoff_mm_hour` é definido como zero; não há roteamento lateral entre células;
-- não há rede de rios, corixos, nascentes, canais ou saídas de drenagem;
-- não há formação e drenagem de lagoas por fluxo entre células;
-- não há pulso de inundação conectado a um canal principal;
-- a precipitação é uma função determinística parametrizada, não um modelo atmosférico com nuvens, transporte de umidade e frentes meteorológicas;
-- o balanço global completo, incluindo fronteiras e fluxos entre células, ainda precisa ser implementado e validado.
-
-Assim, o módulo deve ser descrito como **fundação hidrológica local**, não como hidrologia completa da Várzea.
+**Limites de validação:** a implementação passou pelos testes automatizados e por conferência visual relatada durante o desenvolvimento. Ainda é necessário comparar vazões, duração/área inundada, chuva e evaporação com dados observacionais adequados. Portanto, trata-se de um modelo implementado e internamente testado, não de uma hidrologia cientificamente calibrada.
 
 ## 3. Motor de tempo longo: protótipo separado
 
@@ -142,7 +118,7 @@ A calibração registrada em `docs/CALIBRACAO_PATOGENOS.md` avalia o módulo no 
 
 ### 3.4 Fuligem Mística no protótipo
 
-O motor de tempo longo também contém uma representação experimental simplificada de Fuligem Mística, com transporte regional aproximado, persistência e eventos de emissão. Ela não equivale ao sistema físico de reservatórios de massa planejado para o motor ambiental.
+O motor de tempo longo ainda contém uma representação experimental simplificada de Fuligem Mística. Ela não consome o estado do sistema físico horário. Na integração, deverá ser removida/substituída por exposição e condições ambientais derivadas dos resumos oficiais, evitando manter dois modelos concorrentes.
 
 ## 4. Arquitetura-alvo e integração futura
 
@@ -171,32 +147,23 @@ A arquitetura futura deve oferecer uma API de consulta por célula/região, por 
 
 Os sistemas biológicos devem consultar essa interface, sem alterar diretamente os módulos físicos.
 
-### 4.2 Fuligem Mística — arquitetura planejada
+### 4.2 Fuligem Mística — sistema implementado
 
-A implementação física planejada deve manter massa em reservatórios distintos, como:
+O módulo `Soot` mantém massa por célula e por elemento em seis reservatórios oficiais: **ar, solo, água, sedimento, vitrificado e removido**. O reservatório removido contabiliza as saídas/degradação; vitrificado representa a fração transformada em crosta permanente. Transporte por vento e água, deposição, ressuspensão, sedimentação, vitrificação, efeitos ambientais e exposição cumulativa são processos explícitos. O balanço de massa é testado por elemento. Consulte `docs/FULIGEM.md`.
 
-- atmosfera;
-- solo;
-- crosta;
-- água;
-- sedimento;
-- material vitrificado.
+Os parâmetros ainda não foram calibrados com observações reais. O benchmark com quatro elementos espalhados excede a meta de 8 ms/h; consulte `docs/BENCHMARK.md`.
 
-Transporte por vento e água, transformação, exposição cumulativa e vitrificação devem ser implementados como processos explícitos, com balanço de massa e testes próprios. O protótipo atual do motor de tempo longo não substitui essa implementação.
+### 4.3 Limites e trabalho ambiental pendente
 
-### 4.3 Sistemas ambientais ainda planejados
+Os sistemas ambientais listados acima estão implementados em nível de protótipo funcional, mas ainda há trabalho importante:
 
-Os itens abaixo não devem ser considerados implementados no motor horário até que apareçam no código e na ordem de execução:
-
-- vento;
-- umidade atmosférica transportada;
-- formação e dinâmica de nuvens;
-- chuva espacialmente acoplada à atmosfera;
-- roteamento de água superficial;
-- rios, corixos, lagos e áreas inundáveis;
-- eventos extremos ambientais;
-- registro científico e exportação de séries;
-- salvamento/carregamento completo do estado, incluindo o estado do gerador aleatório.
+- calibração observacional de chuva, evaporação, vazão e inundação;
+- calibração dos parâmetros e magnitudes dos efeitos da Fuligem;
+- otimização do custo da Fuligem (benchmark atual acima da meta de 8 ms/h);
+- testes de integração entre os sistemas e verificação contínua da ordem de atualização;
+- validação dos resumos anuais quanto a extremos, duração dos eventos e dependências temporais;
+- integração dos resumos com o motor de tempo longo;
+- salvamento/carregamento completo do estado, incluindo o estado do gerador aleatório, se necessário aos experimentos.
 
 ## 5. Tempo e determinismo
 
@@ -287,13 +254,12 @@ docs/
 
 A sequência de trabalho deve permanecer alinhada com `docs/DECISOES.md`:
 
-1. estabilizar infraestrutura, importação, testes e documentação;
-2. completar a hidrologia da Várzea e validar conservação de massa;
-3. desenvolver e validar os processos climáticos;
-4. implementar a Fuligem Mística como sistema físico com reservatórios e balanço de massa;
-5. criar agregação ambiental anual e integrar o motor horário ao motor de tempo longo;
-6. recalibrar evolução e patógenos com o ambiente integrado;
-7. executar experimentos de 200.000 anos com múltiplas sementes, controles e relatórios reprodutíveis.
+1. fechar baseline pós-PR #13: CI, importação e regressão completa;
+2. auditar e otimizar desempenho da Fuligem sem alterar a semântica física;
+3. validar a interface e a fidelidade dos resumos anuais, incluindo extremos e dependências;
+4. integrar os resumos ambientais ao motor de tempo longo e remover o ambiente sintético duplicado;
+5. recalibrar recursos, ecologia, evolução e patógenos;
+6. executar experimentos de 200.000 anos com múltiplas sementes, controles e relatórios reprodutíveis.
 
 A ordem pode ser alterada somente mediante decisão documentada em `docs/DECISOES.md`.
 

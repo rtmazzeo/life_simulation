@@ -8,9 +8,10 @@ on:
 jobs:
   godot:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
     env:
       GODOT_VERSION: "4.7.2"
+      GODOT: ./godot
     steps:
       - uses: actions/checkout@v4
 
@@ -20,15 +21,24 @@ jobs:
           unzip -q godot.zip
           mv "Godot_v${GODOT_VERSION}-stable_linux.x86_64" godot
           chmod +x godot
+          ./godot --version
 
-      - name: Importar o projeto
-        run: ./godot --headless --import || true
+      # Sem `|| true`: erro de importação derruba o job antes de qualquer teste.
+      - name: Importar o projeto (obrigatório)
+        run: scripts/ci_godot.sh --import
 
+      - name: Conferir que a suíte obrigatória existe
+        run: |
+          for t in carregamento run_tests hydrology_tests climate_tests soot_tests summary_tests pathogen_tests long_tests; do
+            test -f "tests/$t.gd" || { echo "::error::teste obrigatório ausente: tests/$t.gd"; exit 1; }
+          done
+
+      # Todos os tests/*.gd rodam mesmo após uma falha (para mostrar tudo), mas o job fica vermelho.
       - name: Rodar todos os testes
         run: |
           status=0
           for t in tests/*.gd; do
             echo "##### $t"
-            ./godot --headless -s "$t" || status=1
+            scripts/ci_godot.sh -s "$t" || { echo "::error::FALHOU: $t"; status=1; }
           done
           exit $status

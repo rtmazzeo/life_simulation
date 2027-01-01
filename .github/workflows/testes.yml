@@ -29,7 +29,7 @@ jobs:
 
       - name: Conferir que a suíte obrigatória existe
         run: |
-          for t in carregamento run_tests hydrology_tests climate_tests soot_tests summary_tests pathogen_tests long_tests; do
+          for t in carregamento_tests run_tests hydrology_tests climate_tests soot_tests summary_tests pathogen_tests long_tests; do
             test -f "tests/$t.gd" || { echo "::error::teste obrigatório ausente: tests/$t.gd"; exit 1; }
           done
 

@@ -1,6 +1,6 @@
 # Benchmark de referência do motor ambiental
 
-Referência para comparar versões futuras. Reproduza com:
+Referência para comparar versões futuras. Atualizado após o PR #13 (Fuligem Mística e resumos anuais). Reproduza com:
 
 ```bash
 godot --headless --path . -s benchmarks/benchmark_ambiente.gd -- 2 1 2 3   # 2 anos, sementes 1, 2 e 3
@@ -12,7 +12,7 @@ Várzea do Sol Manchado, passo de 1 hora, Godot 4.7.2, CPU Xeon 2,1 GHz (2 núcl
 | Arquivo | Versão | Código |
 |---|---|---|
 | `ambiente_v1_hidrologia.txt` | **v1**: hidrologia com rio e cheia (PR #10 e #11) | `main` antes do clima |
-| `ambiente_v2_clima.txt` | **v2**: clima integrado (este PR) | `feature/clima` |
+| `ambiente_v2_clima.txt` | **v2**: clima integrado (PR #12) | `feature/clima` |
 
 ## Desempenho
 
@@ -57,7 +57,7 @@ Leituras:
   e `docs/HIDROLOGIA.md`). O benchmark mede custo e coerência, não realismo.
 - Use-o antes e depois de mudar um sistema (fuligem elementar, resumos anuais): o custo por hora e o erro de balanço devem ficar estáveis.
 
-## v3 — Fuligem Mística e resumos anuais
+## v3 — Fuligem Mística e resumos anuais (PR #13)
 
 `benchmarks/benchmark_fuligem.gd`, 96×96, Várzea, semente 1, fuligem já espalhada (60 dias de aquecimento, 30 dias medidos). Dados brutos em `results/benchmark/fuligem_v1.txt`.
 
@@ -72,7 +72,4 @@ Leituras:
 
 Balanço de massa: erro ≤ 1,3 g em ~10⁷ g emitidos (10⁻⁵ %).
 
-**A meta de 8 ms/h não é atingida com fuligem espalhada** (18 ms/h ≈ 2,3×). Sem fonte o custo é zero e a
-atualização a cada 6 h chega a 13 ms/h. Otimizações já feitas: poda de massa < 0,05 g, plumas esparsas, laços sem chamadas de função,
-atualização a cada 3 h com acúmulo de chuva/vento/fluxos. Próximo passo se a meta for mandatória: portar `_local`, `_transport_air` e `_effects`
-(≈ 80% do custo) para C++/GDExtension, como previsto em `docs/DECISOES.md`. O benchmark ainda apenas imprime resultados (não falha acima do limite).
+**A meta de 8 ms/h não é atingida com Fuligem espalhada** (18,2 ms/h ≈ 2,3×). Sem fonte ativa, o custo adicional é zero; com atualização a cada 6 h, o total cai para 13,3 ms/h, ainda acima da meta. O custo dos resumos anuais também deve ser contabilizado. Otimizações já feitas: poda de massa < 0,05 g, plumas esparsas, laços sem chamadas de função e atualização a cada 3 h com acúmulo de chuva/vento/fluxos. Antes de portar `_local`, `_transport_air` e `_effects` para C++/GDExtension, medir perfis atualizados e tentar otimizações seguras em GDScript. O benchmark ainda apenas imprime resultados (não falha acima do limite), portanto a meta não é aplicada automaticamente.

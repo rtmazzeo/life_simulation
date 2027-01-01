@@ -23,7 +23,5 @@ print(EnvironmentSummary.to_csv(years))
 | `soot_exposure` | exposição média do ano (índice médio de ar + solo + água, por hora) |
 | `soot_peak_index`, `burn_zone_fraction` | pior célula e fração em Zona de Queima ao fim do ano |
 
-Limitações: extremos de temperatura e durações de cheia/seca têm resolução de `summary_sample_hours`
-(6 h); o limiar de cheia (100 mm) e de seca (25%) são parâmetros de partida. Este módulo é a primeira parte
-do passo 4 do roteiro: **a biblioteca de ~50 anos-modelo e o acoplamento ao motor de tempo longo ainda não existem.**
-Custo: < 1 ms por hora simulada (ver `docs/BENCHMARK.md`).
+Limitações: extremos de temperatura e durações de cheia/seca têm resolução de `summary_sample_hours` (6 h); o limiar de cheia (100 mm) e de seca (25%) são parâmetros de partida. O resumo atual não registra todas as estatísticas necessárias para reconstruir sequências horárias; por isso, antes da integração, é preciso auditar se os agregados preservam os extremos e as dependências relevantes para sobrevivência, reprodução e patógenos. **A biblioteca de cerca de 50 anos-modelo ainda não foi construída nem validada, e o acoplamento ao motor de tempo longo ainda não existe.**
+Custo medido neste benchmark: cerca de +0,9 ms/h quando combinado com a Fuligem (ver `docs/BENCHMARK.md`).

@@ -27,7 +27,7 @@ As decisões foram consolidadas a partir da entrevista de 29/12/2026 entre o aut
 - **Documentação:** README descreve o estado geral; `ARQUITETURA.md` distingue arquitetura implementada e arquitetura-alvo; este arquivo registra decisões aprovadas; `IDEIAS.md` guarda propostas não aprovadas.
 - Os resultados antigos de 100.000 anos não são usados como resultados científicos. `docs/RESULTADOS_100MIL.md` e a pasta `longtime/` devem ser identificados como **protótipo** até a integração e validação do motor.
 
-**Estado atual:** Godot 4.7.2, workflow e documentação-base já foram incorporados à `main`. A cobertura efetiva dos testes e o tratamento de falhas do workflow ainda precisam ser verificados e fortalecidos. Consulte [ARQUITETURA.md](ARQUITETURA.md).
+**Estado atual:** Godot 4.7.2, workflow e documentação-base já foram incorporados à `main`. A CI foi endurecida: a importação é obrigatória (sem `|| true`), `scripts/ci_godot.sh` falha também com erros na saída (o Godot sai 0 quando um recurso não carrega), `tests/carregamento_tests.gd` carrega todos os scripts/recursos e o workflow exige a suíte completa. Testes com limite de tempo seguem sujeitos a variação de carga do runner. Consulte [ARQUITETURA.md](ARQUITETURA.md).
 
 ## Ambiente
 

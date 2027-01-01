@@ -28,30 +28,37 @@ Se o executável não estiver no PATH, substitua `godot` pelo caminho do execut�
 
 ## Testes
 
-Execute os comandos a partir da raiz do projeto:
+Execute os comandos a partir da raiz do projeto. O wrapper `scripts/ci_godot.sh` é o mesmo usado na CI: além do código de saída,
+ele falha se o Godot imprimir erro de script, parse ou carregamento (o Godot sai com código 0 quando um recurso não carrega).
+Defina `GODOT` com o caminho do executável 4.7.2 (padrão `./godot`).
 
 ```bash
-# Importar recursos em modo headless
-godot --headless --path . --import
+export GODOT=godot   # ou o caminho do executável
 
-# Testes automatizados principais
-godot --headless --path . -s tests/run_tests.gd
+# 1. Importação obrigatória (antes de qualquer teste)
+scripts/ci_godot.sh --import
 
-# Testes de longa duração
-godot --headless --path . -s tests/long_tests.gd
+# 2. Suíte completa, como na CI (todos os tests/*.gd)
+for t in tests/*.gd; do scripts/ci_godot.sh -s "$t" || echo "FALHOU: $t"; done
 
-# Testes específicos da calibração de patógenos
-godot --headless --path . -s tests/pathogen_tests.gd
+# Ou um teste por vez:
+scripts/ci_godot.sh -s tests/carregamento_tests.gd   # todos os .gd/.tres/.tscn carregam; sistemas montam
+scripts/ci_godot.sh -s tests/run_tests.gd            # núcleo, calendário, determinismo
+scripts/ci_godot.sh -s tests/hydrology_tests.gd      # rio, cheia, balanço de massa
+scripts/ci_godot.sh -s tests/climate_tests.gd        # chuva, eventos, temperatura
+scripts/ci_godot.sh -s tests/soot_tests.gd           # Fuligem: cenários A–F e conservação de massa
+scripts/ci_godot.sh -s tests/summary_tests.gd        # resumos anuais por região
+scripts/ci_godot.sh -s tests/pathogen_tests.gd       # calibração de patógenos
+scripts/ci_godot.sh -s tests/long_tests.gd           # motor de tempo longo (protótipo)
 
-# Hidrologia (rio, cheia, balanço de massa) e clima (chuva, eventos, temperatura)
-godot --headless --path . -s tests/hydrology_tests.gd
-godot --headless --path . -s tests/climate_tests.gd
-
-# Benchmark de desempenho do motor ambiental (não faz parte do CI)
+# Benchmarks (não fazem parte do CI)
 godot --headless --path . -s benchmarks/benchmark_ambiente.gd -- 2 1 2 3
+godot --headless --path . -s benchmarks/benchmark_fuligem.gd
 ```
 
-O workflow em `.github/workflows/testes.yml` executa verificações com Godot 4.7.2 em eventos de Pull Request e atualizações da branch principal. Os testes específicos de patógenos e as calibrações longas podem ser executados separadamente, conforme os comandos acima.
+Alguns testes têm limites de tempo folgados; rode-os um de cada vez (em paralelo numa máquina pequena eles podem estourar o limite por carga, não por defeito).
+
+O workflow `.github/workflows/testes.yml` (Godot 4.7.2, em Pull Request e push na `main`) baixa o Godot, **importa o projeto sem mascarar erros**, confere que a suíte obrigatória existe (um teste apagado deixa a CI vermelha) e roda todos os `tests/*.gd`. Qualquer erro de importação, carregamento, parse ou teste deixa o job vermelho.
 
 ## O que existe atualmente
 

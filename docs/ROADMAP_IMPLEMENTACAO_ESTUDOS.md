@@ -328,75 +328,64 @@ Essas perguntas precisam de especificação, protótipos pequenos e experimentos
 
 A ordem abaixo respeita `docs/DECISOES.md`. A consolidação dos estudos não autoriza antecipar a evolução antes de o ambiente oficial estar integrado.
 
-### Fase 0 — Baseline, testes e desempenho
+### Fase 0 — Baseline, regressão e desempenho (em andamento)
 
-**Objetivo:** saber exatamente o que funciona e quanto custa antes de refatorar.
+**Objetivo:** fechar uma referência reproduzível da base após PR #13.
 
-- Confirmar workflow GitHub Actions, importação e testes Godot 4.7.2.
-- Executar testes ambientais, LongSim e patógenos.
+- Confirmar workflow GitHub Actions, importação e testes Godot 4.7.2; falhas de importação não podem ser ignoradas.
+- Executar regressão ambiental completa, testes A–F da Fuligem, resumos anuais, LongSim e patógenos.
 - Registrar commit, parâmetros, seeds e resultados de referência.
-- Medir desempenho do motor horário e do protótipo longo.
-- Identificar gargalos antes de otimizar.
+- Repetir benchmarks de ambiente, Fuligem e resumos em máquina identificada.
+- Perfilar os custos de `_local`, `_transport_air`, `_effects` e agregação anual.
+- Separar testes funcionais de critérios de benchmark; decidir explicitamente se a meta de 8 ms/h é bloqueante para a próxima integração.
 
-**Aceitação:** baseline reproduzível, testes verdes e benchmarks arquivados.
+**Aceitação:** baseline reproduzível, CI sem falhas mascaradas, testes verdes e gargalos quantificados.
 
-### Fase 1 — Hidrologia conectada
+### Fase 1 — Hidrologia conectada (implementada; calibração pendente)
 
-**Objetivo:** transformar reservatórios locais em sistema hídrico espacialmente conectado.
+A hidrologia conectada foi entregue nos PRs #10 e #11. Não reabrir esta fase como implementação do zero. O trabalho remanescente é comparar chuva, vazão, extensão/duração de cheias e balanço com referências observacionais adequadas, documentando incertezas e limites.
 
-- Definir geometria, unidades e convenções de borda.
-- Construir rede de drenagem e tratamento de depressões.
-- Implementar escoamento lateral, rio principal, corixos, lagoas e áreas alagáveis.
-- Modelar pulso sazonal de cheia e retração.
-- Fechar balanço de massa e validar cenários controlados.
-- Medir custo computacional.
+**Aceitação de validação:** séries e mapas comparados com dados de referência, métricas e tolerâncias explicitadas.
 
-**Aceitação:** água segue caminhos coerentes, áreas alagáveis respondem à estação e o balanço de massa fecha dentro de tolerância documentada.
+### Fase 2 — Clima (implementado em nível de protótipo; calibração pendente)
 
-### Fase 2 — Clima
+O clima integrado foi entregue no PR #12. O sistema tem chuva por eventos, frentes frias, ondas de calor, veranicos, vento, umidade e acoplamento chuva-vazão. A prioridade é validação observacional de totais, sazonalidade, extremos, evaporação e resposta hidrológica, não reimplementar os componentes.
 
-**Objetivo:** gerar condições atmosféricas espacial e temporalmente coerentes.
+**Aceitação de validação:** comparação com séries de referência e documentação explícita das discrepâncias.
 
-- Definir ordem de atualização e acoplamento com temperatura/hidrologia.
-- Implementar vento, umidade, nuvens e chuva conforme decisões aprovadas.
-- Validar sazonalidade, extremos e gradientes espaciais.
-- Medir balanços e desempenho aplicáveis.
+### Fase 3 — Fuligem Mística (implementada; desempenho e calibração pendentes)
 
-**Aceitação:** séries e mapas coerentes com os parâmetros do bioma, determinismo por seed e testes de extremos.
+Entregue no PR #13. Os seis reservatórios oficiais são ar, solo, água, sedimento, vitrificado e removido. A massa é discriminada por fogo, gelo, eletricidade e putrefação; transporte, transformações, efeitos e balanço de massa têm testes. O custo com quatro elementos espalhados está acima da meta de 8 ms/h. Não portar para C++ antes de perfilar e testar otimizações seguras em GDScript.
 
-### Fase 3 — Fuligem Mística
+**Aceitação de estabilização:** conservar os resultados e o balanço de massa, reduzir ou justificar formalmente o custo, e definir parâmetros a calibrar.
 
-**Objetivo:** implementar uma substância física com contabilidade explícita.
+### Fase 4 — Resumos anuais e contrato de dados (agregação implementada; validação pendente)
 
-- Implementar seis reservatórios e massa separada por elemento.
-- Implementar fontes, transporte, transformação e perdas.
-- Integrar os efeitos ambientais aprovados para fogo, gelo, eletricidade e putrefação.
-- Testar conservação de massa e efeitos isolados por elemento.
+Entregue no PR #13: `EnvironmentSummary` produz dados por região e ano e exporta CSV. Antes da integração, auditar o contrato:
 
-**Aceitação:** balanço de massa verificável por elemento e efeitos ambientais reproduzíveis.
+- unidades, convenções, valores ausentes e definição de cada variável;
+- médias, máximos/mínimos, quantis, duração e datas de eventos;
+- extremos de cheia, seca, calor/frio e exposição à Fuligem;
+- consistência de chuva e demais totais com os dados horários de origem;
+- determinismo, seeds e metadados de proveniência;
+- autocorrelação e dependências conjuntas entre variáveis e entre anos.
 
-### Fase 4 — Resumos anuais e integração ambiental
+A biblioteca de cerca de 50 anos-modelo é uma hipótese, não requisito fechado. Comparar com alternativas e só aprovar após testes de preservação estatística.
 
-**Objetivo:** criar a interface estável entre escalas.
+**Aceitação:** contrato documentado, conversões sem perda semântica e testes de equivalência/agregação aprovados.
 
-- Definir regiões e agregação de células.
-- Gerar resumos anuais com unidades e metadados.
-- Preservar extremos, duração de cheias/secas e exposição à Fuligem.
-- Comparar os resumos com séries horárias de origem.
-- Avaliar a biblioteca de anos-modelo com múltiplas seeds e testes de dependência temporal.
+### Fase 5 — Integração do motor de tempo longo (próxima grande entrega)
 
-**Aceitação:** o resumo representa adequadamente o ano horário e pode ser consumido sem acessar o estado interno do motor ambiental.
+**Objetivo:** fazer o LongSim consumir exclusivamente o ambiente oficial, por meio de uma interface versionada de resumos anuais.
 
-### Fase 5 — Integração do motor de tempo longo
+- Definir API/estrutura de dados independente dos arrays internos do motor horário.
+- Especificar calendário, região, unidade, exposição, duração, agregados e política de anos ausentes.
+- Remover gradualmente `_climate()` e o modelo local simplificado de Fuligem; não manter estados ambientais duplicados.
+- Resolver a diferença entre as 10 espécies oficiais e as 9 usadas em experimentos antigos.
+- Definir como recursos/produtividade por região derivam dos dados físicos e quais ainda são hipóteses biológicas.
+- Testar determinismo com série ambiental fixa, replay e controles.
 
-**Objetivo:** remover o ambiente sintético independente do LongSim.
-
-- Injetar/consumir resumos anuais oficiais.
-- Remover gradualmente `_climate()` e o modelo local simplificado de Fuligem, substituindo-os por dados ambientais oficiais.
-- Definir a interface de recursos/produtividade por região.
-- Preservar determinismo e comparar com controles de referência.
-
-**Aceitação:** LongSim não inventa temperatura, água ou Fuligem; a mesma série ambiental e a mesma seed produzem o mesmo resultado.
+**Aceitação:** LongSim não gera clima, água ou Fuligem independentes; mesma série anual e mesma seed produzem resultados reproduzíveis.
 
 ### Fase 6 — Recalibração ecológica e evolução
 
@@ -489,17 +478,16 @@ Ideias como herança mendeliana, mutação direcionada pela Fuligem, habilidades
 
 ## 11. Próxima entrega recomendada
 
-**Não começar ainda a reescrever a evolução.** A próxima entrega de código deve seguir a Fase 0 do roteiro aprovado: auditar e medir a base atual.
+**Não começar ainda a reescrever a evolução nem a biblioteca de 50 anos.** A próxima entrega deve ser uma auditoria curta de estabilização pós-PR #13:
 
-A entrega imediata sugerida é um PR pequeno, exclusivamente de baseline/diagnóstico, contendo:
-- confirmação de CI, importação e testes;
-- resultados de execução dos testes headless;
-- benchmark do motor horário em tamanhos de grade relevantes;
-- benchmark do LongSim em 10.000, 50.000 e, se viável, 200.000 anos;
-- seeds e parâmetros utilizados;
-- identificação dos gargalos e dos testes ausentes.
+- confirmar CI e remover qualquer `|| true` que masque falha de importação;
+- executar e registrar a regressão completa, incluindo hidrologia, clima, Fuligem, resumos anuais, LongSim e patógenos;
+- reproduzir o benchmark com e sem Fuligem e com resumos anuais;
+- perfilar os gargalos e tentar otimizações GDScript sem alterar os resultados;
+- auditar o contrato de `EnvironmentSummary` e os dados exportados;
+- registrar a discrepância 9 espécies antigas/10 espécies oficiais e definir o mapeamento.
 
-Depois desse baseline, a implementação deve continuar pela hidrologia conectada, conforme `docs/DECISOES.md`, sem desviar para a evolução antes da integração ambiental.
+Depois, fazer a especificação da interface ambiental e só então um protótipo de integração LongSim. A biblioteca de anos-modelo deve ser avaliada como hipótese técnica, não implementada por antecipação.
 
 ---
 

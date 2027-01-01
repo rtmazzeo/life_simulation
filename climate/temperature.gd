@@ -40,12 +40,16 @@ func step(world: WorldState, biome: BiomeConfig, clock: SimClock) -> void:
 	var temperature := world.temperature
 	var light := world.light
 	var lapse := _lapse_term
+	var dark := world.soot_dark
+	var offset := world.soot_temp_offset_c
+	var dark_day := biome.soot_dark_day_heating_c
+	var dark_night := biome.soot_dark_night_warming_c
 	var total := 0.0
 	if world.sun_intensity <= 0.0:
 		# Noite: o ar frio se acumula nas baixadas; sem resfriamento por água.
 		var pool := _pool_term
 		for i in world.size():
-			var target := clampf(base + range_dn * light[i] - lapse[i] - pool[i], lo, hi)
+			var target := clampf(base + range_dn * light[i] - lapse[i] - pool[i] + dark[i] * dark_night + offset[i], lo, hi)
 			var t := temperature[i] + (target - temperature[i]) * rate
 			temperature[i] = t
 			total += t
@@ -54,7 +58,7 @@ func step(world: WorldState, biome: BiomeConfig, clock: SimClock) -> void:
 		var day_water := biome.water_cooling_c * world.sun_intensity
 		var surface := world.surface_water_mm
 		for i in world.size():
-			var target := clampf(base + range_dn * light[i] - lapse[i] - day_water * minf(surface[i] * 0.005, 1.0), lo, hi)
+			var target := clampf(base + range_dn * light[i] - lapse[i] - day_water * minf(surface[i] * 0.005, 1.0) + dark[i] * dark_day * light[i] + offset[i], lo, hi)
 			var t := temperature[i] + (target - temperature[i]) * rate
 			temperature[i] = t
 			total += t

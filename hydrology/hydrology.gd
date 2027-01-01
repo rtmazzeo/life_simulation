@@ -19,6 +19,8 @@ var _seed: int
 var _bed_mm := PackedFloat32Array()        # altitude em mm (cota do fundo)
 var _infil_rate := PackedFloat32Array()    # mm/h por tipo de solo
 var _reverse := false
+var _fe := PackedFloat32Array()   # fluxos leste/sul da hora (só gravados com fuligem ativa)
+var _fs := PackedFloat32Array()
 
 func _init(seed_value: int = 1) -> void:
 	_seed = seed_value
@@ -90,6 +92,8 @@ func step(world: WorldState, biome: BiomeConfig, clock: SimClock) -> void:
 	var temperature := world.temperature
 	var light := world.light
 	var rate := _infil_rate
+	var infil_f := world.soot_infiltration_factor
+	var evap_f := world.soot_evaporation_factor
 
 	var total_rain := 0.0
 	var total_evap := 0.0
@@ -97,12 +101,12 @@ func step(world: WorldState, biome: BiomeConfig, clock: SimClock) -> void:
 		var rain := rain_in[i]
 		var s := surface[i] + rain
 		var sw := soil_water[i]
-		var infiltrated := minf(s, minf(maxf(soil_cap - sw, 0.0), rate[i]))
+		var infiltrated := minf(s, minf(maxf(soil_cap - sw, 0.0), rate[i] * infil_f[i]))
 		sw += infiltrated
 		s -= infiltrated
 
 		var deficit := es[clampi(int((temperature[i] + 5.0) * 4.0), 0, 239)] - vapor
-		var potential := evap_scale * maxf(deficit, 0.0) * (0.15 + 0.85 * light[i])
+		var potential := evap_scale * maxf(deficit, 0.0) * (0.15 + 0.85 * light[i]) * evap_f[i]
 		var from_surface := minf(s, potential)
 		s -= from_surface
 		var from_soil := minf(sw, (potential - from_surface) * humidity)
@@ -135,6 +139,8 @@ func step(world: WorldState, biome: BiomeConfig, clock: SimClock) -> void:
 		river_in = m3_to_mm(discharge * 3600.0, biome.cell_size)
 		var target := river_stage_mm(biome, discharge)
 		var carry := river_in
+		var rec_river := world.soot_active
+		var flow_river := world.flow_river_mm
 		for i in path:
 			var v := surface[i] + carry
 			if v > target:
@@ -143,15 +149,26 @@ func step(world: WorldState, biome: BiomeConfig, clock: SimClock) -> void:
 			else:
 				carry = 0.0
 				surface[i] = v
+			if rec_river:
+				flow_river[i] += carry
+		world.flow_river_mm = flow_river
 		river_out = carry
 
 	# Escoamento lateral entre vizinhos (varredura alternada para não privilegiar uma direção).
-	_lateral(surface, world.width, world.height, biome.surface_exchange_coefficient)
+	var rec := world.soot_active
+	_fe = world.flow_east_mm
+	_fs = world.flow_south_mm
+	_lateral(surface, world.width, world.height, biome.surface_exchange_coefficient, rec)
+	world.flow_east_mm = _fe
+	world.flow_south_mm = _fs
+	_fe = PackedFloat32Array()
+	_fs = PackedFloat32Array()
 
 	# Saída pela borda de jusante (sul), fora do canal.
 	var edge_out := 0.0
 	var fraction := biome.edge_drainage_fraction_hour
 	var last_row := (world.height - 1) * world.width
+	var flow_edge := world.flow_edge_mm
 	for x in world.width:
 		var i := last_row + x
 		if world.landform[i] == WorldState.Landform.CHANNEL:
@@ -159,6 +176,9 @@ func step(world: WorldState, biome: BiomeConfig, clock: SimClock) -> void:
 		var out := surface[i] * fraction
 		surface[i] -= out
 		edge_out += out
+		if rec:
+			flow_edge[i] += out
+	world.flow_edge_mm = flow_edge
 
 	world.surface_water_mm = surface
 	world.soil_water_mm = soil_water
@@ -173,7 +193,7 @@ func step(world: WorldState, biome: BiomeConfig, clock: SimClock) -> void:
 
 ## Troca pares de vizinhos (leste e sul) pela diferença de nível da água. Conserva massa:
 ## o que sai de uma célula entra na outra.
-func _lateral(surface: PackedFloat32Array, w: int, h: int, k: float) -> void:
+func _lateral(surface: PackedFloat32Array, w: int, h: int, k: float, rec := false) -> void:
 	if k <= 0.0:
 		return
 	var bed := _bed_mm
@@ -196,29 +216,40 @@ func _lateral(surface: PackedFloat32Array, w: int, h: int, k: float) -> void:
 				var sj := surface[j]
 				if si > WET_EPS or sj > WET_EPS:
 					var dh := hi - (bed[j] + sj)
+					var t := 0.0
 					if dh > 0.0:
-						var t := minf(k * dh, si)
+						t = minf(k * dh, si)
 						si -= t
 						hi -= t
 						surface[j] = sj + t
 					else:
-						var t := minf(-k * dh, sj)
-						si += t
-						hi += t
-						surface[j] = sj - t
+						t = -minf(-k * dh, sj)
+						si -= t
+						hi -= t
+						surface[j] = sj + t
+					if rec:
+						# t > 0: i → j. Face guardada na célula de menor índice, positivo = leste.
+						if step_x > 0:
+							_fe[i] += t
+						else:
+							_fe[j] -= t
 			if has_below:
 				var j := below + x
 				var sj := surface[j]
 				if si > WET_EPS or sj > WET_EPS:
 					var dh := hi - (bed[j] + sj)
+					var t := 0.0
 					if dh > 0.0:
-						var t := minf(k * dh, si)
-						si -= t
-						surface[j] = sj + t
+						t = minf(k * dh, si)
 					else:
-						var t := minf(-k * dh, sj)
-						si += t
-						surface[j] = sj - t
+						t = -minf(-k * dh, sj)
+					si -= t
+					surface[j] = sj + t
+					if rec:
+						if step_x > 0:
+							_fs[i] += t
+						else:
+							_fs[j] -= t
 			surface[i] = si
 
 func _infiltration_capacity(biome: BiomeConfig, soil_type: int) -> float:

@@ -56,6 +56,8 @@ func step(world: WorldState, biome: BiomeConfig, clock: SimClock) -> void:
 	var nx := _nx
 	var ny := _ny
 	var nz := _nz
+	var haze := world.soot_haze
+	var haze_k := biome.soot_haze_light_reduction
 	for i in world.size():
-		light[i] = clampf(maxf(nx[i] * sun.x + ny[i] * sun.y + nz[i] * sun.z, 0.0) * intensity, 0.0, 1.0)
+		light[i] = clampf(maxf(nx[i] * sun.x + ny[i] * sun.y + nz[i] * sun.z, 0.0) * intensity * (1.0 - haze_k * haze[i]), 0.0, 1.0)
 	world.light = light

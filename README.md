@@ -4,7 +4,7 @@ Simulador de evolução e ecossistemas em 2D, desenvolvido em **Godot 4.7.2** co
 
 A **Várzea do Sol Manchado** é o primeiro ambiente de referência. A arquitetura deve permitir outros biomas no futuro.
 
-> **Estado do projeto:** fundação ambiental em desenvolvimento. Alguns sistemas já estão implementados, mas a hidrologia ainda não possui escoamento lateral completo e o motor de tempo longo ainda não está integrado ao ambiente horário da Várzea. Resultados antigos do motor de tempo longo são protótipos, não resultados científicos finais.
+> **Estado do projeto:** fundação ambiental horária implementada com hidrologia conectada, clima integrado, Fuligem Mística e resumos ambientais anuais por região. A integração desses resumos ao motor de tempo longo ainda está pendente. Resultados antigos do motor de tempo longo são protótipos, não resultados científicos finais.
 
 ## Requisitos
 
@@ -70,16 +70,15 @@ O workflow em `.github/workflows/testes.yml` executa verificações com Godot 4.
 
 ### Limitações ambientais conhecidas
 
-A fundação hidrológica ainda não representa uma rede de drenagem completa. Em particular, ainda precisam ser implementados e validados:
+A hidrologia conectada, o clima e a Fuligem Mística estão implementados e possuem testes automatizados. Isso não equivale a calibração científica dos parâmetros. Permanecem pendentes:
 
-- Escoamento lateral entre células.
-- Canal principal de rio com entrada, saída e pulso sazonal de cheia.
-- Corixos e conexões entre áreas alagadas.
-- Formação e drenagem dinâmica de lagoas.
-- Inundação e retração das águas ao longo das estações.
-- Balanço hídrico integrado, incluindo fluxos pelas bordas do mapa.
+- Comparação dos regimes de chuva, evaporação, vazão e inundação com referências observacionais adequadas.
+- Calibração física dos parâmetros da Fuligem e validação das magnitudes de seus efeitos.
+- Redução do custo computacional da Fuligem: o benchmark documenta custo total acima da meta de 8 ms por hora simulada em cenários com Fuligem espalhada.
+- Validação de que os resumos anuais preservam extremos, duração de eventos e dependências temporais relevantes.
+- Integração dos resumos anuais com o motor de tempo longo.
 
-O clima também ainda precisa evoluir para incluir e validar os processos atmosféricos previstos no planejamento, como vento, umidade, nuvens e chuva com dinâmica espacial. A precipitação configurada atualmente não deve ser confundida com um modelo meteorológico completo.
+Os modelos são coerentes e testáveis, mas ainda não devem ser apresentados como meteorologia ou ecologia cientificamente calibradas.
 
 ### Criaturas, evolução e patógenos
 
@@ -95,13 +94,12 @@ Consulte [docs/CALIBRACAO_PATOGENOS.md](docs/CALIBRACAO_PATOGENOS.md) para os cr
 
 A ordem de desenvolvimento aprovada está registrada em [docs/DECISOES.md](docs/DECISOES.md). Em resumo:
 
-1. Estabilizar a infraestrutura, os testes e o desempenho.
-2. Completar a hidrologia da Várzea, incluindo rios, corixos, cheias e conservação de massa.
-3. Completar e validar os processos climáticos.
-4. Implementar a Fuligem Mística como sistema ambiental com balanço de massa.
-5. Gerar resumos ambientais anuais e integrar os motores horário e de tempo longo.
-6. Recalibrar evolução e patógenos no ambiente integrado.
-7. Validar execuções de 200.000 anos com múltiplas sementes e controle sem patógenos.
+1. Fechar o baseline pós-PR #13: CI, importação e regressão completa.
+2. Auditar e otimizar o custo da Fuligem sem alterar seus resultados físicos; manter benchmark reproduzível.
+3. Validar a semântica, unidades e cobertura dos resumos anuais, incluindo extremos e dependências temporais.
+4. Definir a interface ambiental e integrar os resumos ao motor de tempo longo.
+5. Recalibrar recursos, populações, evolução e patógenos no ambiente integrado.
+6. Validar execuções de 200.000 anos com múltiplas sementes e controles.
 
 ## Documentação
 

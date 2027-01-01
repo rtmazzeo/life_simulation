@@ -33,15 +33,15 @@ As decisões foram consolidadas a partir da entrevista de 29/12/2026 entre o aut
 
 ### Motor horário e integração
 
-**Decisão aprovada — planejado:** o **motor horário da Várzea é a fonte oficial do ambiente**. Ele deve gerar resumos anuais por região, incluindo temperatura, profundidade e duração de cheias, seca e exposição à Fuligem Mística.
+**Decisão aprovada:** o **motor horário da Várzea é a fonte oficial do ambiente**. Ele produz resumos anuais por região, incluindo temperatura, chuva, profundidade e duração de cheias, seca e exposição à Fuligem Mística.
 
-O motor de tempo longo deve consumir esses resumos, e não manter um clima/ambiente independente. Para 200.000 anos, a proposta aprovada é usar uma **biblioteca de anos-modelo** (cerca de 50), sorteada e recombinada, e refeita quando a Fuligem Mística alterar o ambiente. A biblioteca só poderá ser adotada após testes que demonstrem que preserva variabilidade, extremos e dependências relevantes.
+O motor de tempo longo deve consumir esses resumos, e não manter um clima/ambiente independente. Para 200.000 anos, a proposta é avaliar uma **biblioteca de anos-modelo** (cerca de 50), sorteada e recombinada. Ela só poderá ser adotada após testes que demonstrem preservação de variabilidade, extremos, autocorrelação e dependências entre variáveis. A hipótese de biblioteca ainda não está validada.
 
-**Estado atual — parcial:** há um motor horário com relógio, ciclo solar, temperatura e fundação hidrológica local. O motor de tempo longo ainda mantém ambiente simplificado próprio e não consome resumos anuais da Várzea.
+**Estado atual — parcial:** o motor horário, hidrologia, clima, Fuligem Mística e agregação anual por região estão implementados. O motor de tempo longo ainda mantém ambiente simplificado próprio e não consome os resumos anuais.
 
 ### Hidrologia da Várzea
 
-**Decisão aprovada — planejado:** a hidrologia deve ganhar escoamento lateral e uma rede conectada:
+**Decisão aprovada — implementado:** a hidrologia deve representar escoamento lateral e uma rede conectada:
 
 - rio permanente entra por uma borda, com pulso sazonal de cheia, e sai pela borda oposta;
 - canal principal, corixos e conexões entre áreas alagadas;
@@ -49,11 +49,11 @@ O motor de tempo longo deve consumir esses resumos, e não manter um clima/ambie
 - inundação e retração sazonal;
 - balanço de massa da água, incluindo entradas, armazenamento, evaporação, transferências e saídas pelas bordas.
 
-**Estado atual — parcial:** existem reservatórios locais de água no solo, subterrânea e superficial, precipitação parametrizada, infiltração, evaporação, percolação e liberação subterrânea. Ainda não há roteamento lateral funcional, rede de rios/corixos ou pulso de inundação conectado. Não considerar a hidrologia completa até que os fluxos estejam implementados e testados.
+**Estado atual — implementado:** a hidrologia conectada da Várzea está no código, incluindo canal principal, cheia sazonal, escoamento lateral, lagoas, corixos e balanço hídrico. Testes e benchmark estão documentados em `docs/HIDROLOGIA.md` e `docs/BENCHMARK.md`. Isso demonstra coerência interna e conservação testada, não calibração hidrológica científica.
 
 ### Clima
 
-**Decisão aprovada — planejado:** desenvolver vento, umidade e chuva espacialmente coerentes. A precipitação configurada atual não deve ser descrita como um modelo meteorológico completo. A implementação deve preservar reprodutibilidade e permitir validação dos totais, sazonalidade e variabilidade espacial.
+**Decisão aprovada — implementado em nível de protótipo:** desenvolver vento, umidade e chuva temporalmente e espacialmente coerentes, preservando reprodutibilidade. O sistema atual inclui chuva por eventos, frentes frias, ondas de calor, veranicos, vento, umidade e acoplamento da chuva da bacia à vazão do rio. A calibração contra observações reais permanece pendente; não é um modelo meteorológico completo.
 
 ### Desempenho
 
@@ -65,7 +65,7 @@ As metas são critérios desejados, não desempenho já atingido. Primeiro medir
 
 ## Fuligem Mística
 
-**Decisão aprovada — planejado:** a Fuligem Mística continua sendo uma substância física única, com balanço de massa nos seis reservatórios definidos no adendo do projeto.
+**Decisão aprovada:** a Fuligem Mística é uma substância física única, com balanço de massa em seis reservatórios: **ar, solo, água, sedimento, vitrificado e removido**. Esta decomposição foi adotada pelo projeto a partir do adendo e fica oficializada por decisão do autor.
 
 Cada reservatório guarda **massa separada por elemento**: fogo, gelo, eletricidade e putrefação. A lista de elementos é configurável. A fonte de emissão define o elemento ou a mistura. A escala de 0 a 100 representa a soma dos elementos.
 
@@ -78,7 +78,7 @@ Efeitos ambientais, cada um como parâmetro configurável:
 
 Correspondência com D&D 5e: fogo = fogo; gelo = frio; eletricidade = raio; putrefação = necrótico.
 
-**Estado atual:** o sistema físico está implementado no motor horário (`docs/FULIGEM.md`): seis reservatórios, massa por elemento, transporte, efeitos e balanço de massa testado. A lista dos seis reservatórios é interpretação (o adendo não os numera) e precisa de confirmação. A representação simplificada do motor de tempo longo ainda existe e será substituída na integração. Desempenho acima da meta (ver `docs/BENCHMARK.md`).
+**Estado atual — implementado no motor horário:** seis reservatórios (ar, solo, água, sedimento, vitrificado e removido), massa por elemento (fogo, gelo, eletricidade e putrefação), fontes, transporte, transformações, efeitos ambientais e balanço de massa testado. O erro relativo documentado é da ordem de 10⁻⁵ %. Os parâmetros ainda não foram calibrados com dados reais. A representação simplificada no motor de tempo longo permanece até a integração. O custo com quatro elementos espalhados é 18,2 ms/h, acima da meta de 8 ms/h (ver `docs/BENCHMARK.md`).
 
 ## Criaturas e evolução
 
@@ -139,11 +139,11 @@ Atributos evoluíveis adicionais, habilidades por elemento e herança mendeliana
 A ordem abaixo é a sequência aprovada. O estado de cada etapa deve ser atualizado quando houver implementação e evidência de teste.
 
 0. **Patógenos no protótipo — concluído:** calibração experimental passou no critério de persistência em 3 de 3 sementes. Preservar o módulo; recalibrar após integração com a Várzea.
-1. **Estabilização e desempenho — em andamento:** validar workflow, importação e testes; medir gargalos; otimizar GDScript para as metas de desempenho.
-2. **Hidrologia da Várzea — planejado:** implementar rio, corixos, escoamento lateral, cheias, lagoas e balanço de massa.
-3. **Clima — planejado:** implementar e validar vento, umidade e chuva espacialmente coerente.
-4. **Fuligem Mística — implementado (aguardando merge):** seis reservatórios, massa por elemento, transporte e efeitos no motor horário; parâmetros sem calibração; custo acima de 8 ms/h.
-5. **Resumos anuais e integração — em andamento:** resumos regionais implementados (`docs/RESUMOS_ANUAIS.md`); faltam a biblioteca de anos-modelo e a conexão ao motor de tempo longo.
+1. **Baseline e desempenho — em andamento:** confirmar CI/importação/regressão após PR #13 e tratar o custo da Fuligem, acima da meta de 8 ms/h.
+2. **Hidrologia da Várzea — implementado:** canal, corixos, escoamento lateral, cheias, lagoas e balanço hídrico; calibração científica ainda pendente.
+3. **Clima — implementado em nível de protótipo:** chuva por eventos, frentes, ondas de calor, veranicos, vento, umidade e acoplamento hidrológico; calibração observacional pendente.
+4. **Fuligem Mística — implementado:** seis reservatórios oficiais, massa por elemento, transporte e efeitos no motor horário; parâmetros sem calibração e custo acima da meta.
+5. **Resumos anuais — implementado:** agregação regional e exportação CSV; falta validar preservação de extremos/dependências e integrar ao motor de tempo longo.
 6. **Motor de tempo longo integrado — planejado:** substituir o ambiente simplificado independente por dados derivados da Várzea; validar a biblioteca de anos-modelo.
 7. **Recalibração biológica — planejado:** recalibrar patógenos e validar evolução, controles e sensibilidade no ambiente integrado.
 8. **Experimentos de 200.000 anos — planejado:** executar com sementes, controles, relatórios estatísticos e condições reproduzíveis documentadas.

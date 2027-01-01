@@ -114,3 +114,84 @@ extends Resource
 ## Soma à temperatura de referência para que a média do ano simulado (com nuvens, frentes,
 ## bolsão de ar frio e água) coincida com `temperature_mean`. Medida com o relatório de clima.
 @export var temperature_weather_offset_c := 0.0
+
+@export_group("Fuligem: elementos e escala")
+## Elementos rastreados separadamente (massa própria). Nomes reconhecidos: fogo, gelo, eletricidade, putrefacao.
+@export var soot_elements := PackedStringArray(["fogo", "gelo", "eletricidade", "putrefacao"])
+## Densidade (g/m²) em que o índice 0–100 chega a 100 (soma de ar, solo, água, sedimento e vitrificado).
+@export var soot_reference_g_m2 := 50.0
+## Limites de estágio (índice): Traço até o 1º, Acumulado até o 2º, Saturado até o 3º, depois Zona de Queima.
+@export var soot_stage_limits := PackedFloat32Array([15.0, 45.0, 80.0])
+## A Zona de Queima persiste até o índice cair abaixo deste valor.
+@export var soot_burn_zone_exit_index := 50.0
+## Intervalo de atualização do transporte (horas). Fluxos e chuva são acumulados no intervalo.
+@export_range(1, 12) var soot_update_hours := 3
+@export_group("Fuligem: ar")
+## Fração do ar que se desloca por m/s de vento por hora (transporte efetivo, com mistura), e limite por passo.
+@export var soot_advection_per_ms := 0.10
+@export_range(0.0, 0.3) var soot_advection_max := 0.3
+## Fração do ar que se difunde aos 4 vizinhos por hora.
+@export_range(0.0, 0.3) var soot_diffusion_hour := 0.04
+## Barreira do relevo: a passagem cai por exp(-k·subida em m).
+@export var soot_barrier_per_m := 0.35
+## Deposição seca por hora (ar → solo ou água), multiplicada por vegetação/baixada e reduzida pelo vento.
+@export var soot_dry_deposition_hour := 0.012
+@export var soot_wind_deposition_damping := 0.25
+@export var soot_depression_deposition_gain := 1.0
+@export var soot_capao_deposition_gain := 1.5
+## Lavagem pela chuva (chuva negra): fração do ar removida = 1 − exp(−k·mm).
+@export var soot_washout_per_mm := 0.12
+@export_group("Fuligem: solo, água e sedimento")
+## Ressuspensão pelo vento (fração/h por (m/s acima do limite)²) em solo seco.
+@export var soot_wind_threshold_ms := 5.0
+@export var soot_wind_resuspension := 0.0012
+## Tempestade (chuva local acima do limite, mm/h) ressuspende esta fração por hora do solo.
+@export var soot_storm_threshold_mm_hour := 6.0
+@export var soot_storm_resuspension := 0.02
+## Lixiviação do solo para a água (fração/h em célula alagada) e arraste da chuva sobre solo encharcado.
+@export var soot_leaching_hour := 0.05
+@export var soot_rain_wash_soil_per_mm := 0.01
+## Lâmina (mm) a partir da qual a célula conta como alagada para a fuligem.
+@export var soot_wet_threshold_mm := 5.0
+## Sedimentação na água parada (fração/h) e na água que seca (fração/h máxima).
+@export var soot_settling_hour := 0.08
+@export var soot_dry_settling_hour := 0.6
+## Ressuspensão do sedimento pela correnteza (fração/h por fração da água que se move na hora).
+@export var soot_sediment_resuspension := 0.05
+## Sedimento exposto (célula seca) vira solo/crosta nesta fração/h.
+@export var soot_sediment_exposure_hour := 0.03
+## Degradação natural (fração/h) por elemento, na ordem de `soot_elements`; muito lenta.
+@export var soot_decay_hour := PackedFloat32Array([0.000001, 0.000001, 0.000001, 0.000005])
+## Multiplicador da ressuspensão por tempestade, por elemento (eletricidade descarrega e levanta).
+@export var soot_storm_gain := PackedFloat32Array([1.0, 1.0, 4.0, 1.0])
+@export_group("Fuligem: vitrificação")
+## Vitrifica se o índice do solo ≥ este valor E a densidade de fogo no solo ≥ o limite abaixo (calor arcano).
+@export var soot_vitrify_index_min := 80.0
+@export var soot_vitrify_fire_g_m2 := 30.0
+@export var soot_vitrify_hour := 0.0004
+@export_group("Fuligem: efeitos no ambiente")
+## Impermeabilização: redução máxima da infiltração pelo índice do solo (e quase total se vitrificado).
+@export_range(0.0, 1.0) var soot_impermeabilization := 0.6
+@export_range(0.0, 1.0) var soot_vitrified_sealing := 0.95
+## Escurecimento: aquecimento diurno máximo (°C, ×luz) e retenção noturna (°C) com superfície 100% escura.
+@export var soot_dark_day_heating_c := 2.5
+@export var soot_dark_night_warming_c := 0.8
+## Turbidez: redução máxima da luz pela neblina de fuligem no ar.
+@export_range(0.0, 1.0) var soot_haze_light_reduction := 0.6
+## Elementos: fogo aquece (°C) e resseca (evaporação +); gelo esfria (°C) e forma crosta que reduz a evaporação;
+## putrefação remove oxigênio da água e acelera a decomposição.
+@export var soot_fire_heating_c := 3.0
+@export var soot_fire_evaporation_gain := 0.5
+@export var soot_ice_cooling_c := 3.0
+@export var soot_ice_evaporation_reduction := 0.7
+@export var soot_putrefaction_oxygen_loss := 0.8
+@export var soot_putrefaction_decay_gain := 2.0
+@export_group("Resumos anuais")
+## Lado da grade de regiões (8 → 64 regiões) e intervalo de amostragem (horas).
+@export_range(1, 32) var summary_grid := 8
+@export_range(1, 24) var summary_sample_hours := 6
+## Lâmina (mm) que define célula alagada; fração mínima de células alagadas para a região contar como em cheia.
+@export var summary_flood_depth_mm := 100.0
+@export_range(0.0, 1.0) var summary_flood_region_fraction := 0.25
+## Seca: umidade do solo abaixo desta fração da capacidade, sem lâmina d'água (< 1 mm), na média da região.
+@export_range(0.0, 1.0) var summary_drought_soil_fraction := 0.25

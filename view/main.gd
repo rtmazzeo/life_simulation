@@ -56,6 +56,8 @@ func _build_ui() -> void:
 		_daily_temps.clear()
 		_refresh())
 
+	_button(panel, "Fonte de fuligem (teste)", _add_test_source)
+
 	var speed := OptionButton.new()
 	for s in SPEEDS:
 		speed.add_item("Velocidade: %d h/s" % s)
@@ -70,6 +72,21 @@ func _build_ui() -> void:
 		_map.layer = i
 		_refresh())
 	panel.add_child(layers)
+
+## Liga uma fonte industrial de fogo + putrefação num ponto de terra firme (para inspecionar as camadas).
+func _add_test_source() -> void:
+	var w := sim.world
+	var soot: Soot
+	for system in sim.systems:
+		if system is Soot:
+			soot = system
+	for r in 30:
+		var x := w.width / 3
+		var y := w.height / 3 + r
+		if w.landform[w.index(x, y)] == WorldState.Landform.UPLAND:
+			soot.add_source(SootSource.industrial(x, y, 3000.0, PackedFloat32Array([0.6, 0.0, 0.1, 0.3])))
+			break
+	_refresh()
 
 func _button(parent: Node, text: String, action: Callable) -> Button:
 	var button := Button.new()
@@ -117,8 +134,20 @@ func _refresh() -> void:
 		for t in _daily_temps:
 			mean += t / _daily_temps.size()
 	var sun := "noite" if sim.world.sun_intensity <= 0.0 else "%d%%" % roundi(sim.world.sun_intensity * 100)
-	_info.text = "Ano %d · mês %d · dia %d\nHorário: %02d:00\n\nTemperatura atual: %.1f °C\nMédia (24 h): %.1f °C\nLuz solar: %s\n\nTempo: %s\nVento: %.1f m/s (de %s)\nNuvens: %d%%  ·  Umidade relativa: %d%%\nChuva agora: %.1f mm/h\n\nVazão do rio: %.1f m³/s\nÁgua superficial: %.1f mm\nUmidade do solo: %.1f mm\nLençol subterrâneo: %.1f mm\nChuva acumulada: %.1f mm\nEvaporação acumulada: %.1f mm" % [
-		c.year(), c.month(), c.day_of_month(), c.hour(), now, mean, sun, sim.world.weather_text, _wind_speed(), _wind_from(), roundi(sim.world.cloud_cover * 100.0), roundi(100.0 * sim.world.vapor_pressure_kpa / Climate.saturation_kpa(now)), sim.world.regional_rain_mm_hour, sim.world.river_discharge_m3s, WorldState.average(sim.world.surface_water_mm), WorldState.average(sim.world.soil_water_mm), WorldState.average(sim.world.groundwater_mm), sim.world.total_rainfall_mm, sim.world.total_evaporation_mm]
+	_info.text = "Ano %d · mês %d · dia %d\nHorário: %02d:00\n\nTemperatura atual: %.1f °C\nMédia (24 h): %.1f °C\nLuz solar: %s\n\nTempo: %s\nVento: %.1f m/s (de %s)\nNuvens: %d%%  ·  Umidade relativa: %d%%\nChuva agora: %.1f mm/h\n\nVazão do rio: %.1f m³/s\nÁgua superficial: %.1f mm\nUmidade do solo: %.1f mm\nLençol subterrâneo: %.1f mm\nChuva acumulada: %.1f mm\nEvaporação acumulada: %.1f mm%s" % [
+		c.year(), c.month(), c.day_of_month(), c.hour(), now, mean, sun, sim.world.weather_text, _wind_speed(), _wind_from(), roundi(sim.world.cloud_cover * 100.0), roundi(100.0 * sim.world.vapor_pressure_kpa / Climate.saturation_kpa(now)), sim.world.regional_rain_mm_hour, sim.world.river_discharge_m3s, WorldState.average(sim.world.surface_water_mm), WorldState.average(sim.world.soil_water_mm), WorldState.average(sim.world.groundwater_mm), sim.world.total_rainfall_mm, sim.world.total_evaporation_mm, _soot_text()]
+
+func _soot_text() -> String:
+	var w := sim.world
+	if not w.soot_active:
+		return ""
+	var text := "\n\nFuligem (g): emitida %.0f · ar %.0f · solo %.0f · água %.0f\nsedimento %.0f · vitrificado %.0f · removida %.0f" % [
+		Soot.emitted_g(w), Soot.stored_g(w, Soot.Reservoir.AIR), Soot.stored_g(w, Soot.Reservoir.SOIL), Soot.stored_g(w, Soot.Reservoir.WATER),
+		Soot.stored_g(w, Soot.Reservoir.SEDIMENT), Soot.stored_g(w, Soot.Reservoir.VITRIFIED), Soot.removed_g(w)]
+	var burn := 0
+	for v in w.soot_burn_zone:
+		burn += v
+	return text + "\nZona de Queima: %d células" % burn
 
 func _wind_speed() -> float:
 	return Vector2(sim.world.wind_x, sim.world.wind_y).length()

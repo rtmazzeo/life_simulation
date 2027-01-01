@@ -56,3 +56,23 @@ Leituras:
 - Os números **não são resultados científicos**: o clima e a hidrologia usam valores de partida (ver `docs/CLIMA.md`
   e `docs/HIDROLOGIA.md`). O benchmark mede custo e coerência, não realismo.
 - Use-o antes e depois de mudar um sistema (fuligem elementar, resumos anuais): o custo por hora e o erro de balanço devem ficar estáveis.
+
+## v3 — Fuligem Mística e resumos anuais
+
+`benchmarks/benchmark_fuligem.gd`, 96×96, Várzea, semente 1, fuligem já espalhada (60 dias de aquecimento, 30 dias medidos). Dados brutos em `results/benchmark/fuligem_v1.txt`.
+
+| Cenário | ms/h total | ms/h da Fuligem |
+|---|---|---|
+| Sem fonte (fuligem dormente) | 9,0 | 0 |
+| 4 elementos, atualização a cada 1 h | 37,6 | 28,0 |
+| **4 elementos, a cada 3 h (padrão)** | **18,2** | **9,0** |
+| 4 elementos, a cada 6 h | 13,3 | 3,8 |
+| 1 elemento (fogo), a cada 3 h | 14,0 | 4,6 |
+| 4 elementos, 3 h, com resumos anuais | 19,2 | 9,2 (resumos ≈ +0,9) |
+
+Balanço de massa: erro ≤ 1,3 g em ~10⁷ g emitidos (10⁻⁵ %).
+
+**A meta de 8 ms/h não é atingida com fuligem espalhada** (18 ms/h ≈ 2,3×). Sem fonte o custo é zero e a
+atualização a cada 6 h chega a 13 ms/h. Otimizações já feitas: poda de massa < 0,05 g, plumas esparsas, laços sem chamadas de função,
+atualização a cada 3 h com acúmulo de chuva/vento/fluxos. Próximo passo se a meta for mandatória: portar `_local`, `_transport_air` e `_effects`
+(≈ 80% do custo) para C++/GDExtension, como previsto em `docs/DECISOES.md`. O benchmark ainda apenas imprime resultados (não falha acima do limite).

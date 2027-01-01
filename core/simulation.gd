@@ -23,8 +23,9 @@ func reset() -> void:
 	clock.months_per_year = biome.months_per_year
 	world = WorldState.new(_width, _height)
 	TerrainGenerator.generate(world, biome, world_seed)
-	# A ordem é intencional: tempo -> insolação -> temperatura -> balanço hídrico.
-	systems = [Climate.new(world_seed), SolarCycle.new(), Temperature.new(), Hydrology.new(world_seed)]
+	# A ordem é intencional: tempo -> insolação -> temperatura -> balanço hídrico -> fuligem
+	# (a fuligem usa os fluxos d'água da hora e devolve seus efeitos para a hora seguinte).
+	systems = [Climate.new(world_seed), SolarCycle.new(), Temperature.new(), Hydrology.new(world_seed), Soot.new()]
 	for system in systems:
 		system.setup(world, biome, clock)
 

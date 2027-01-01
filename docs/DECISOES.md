@@ -78,7 +78,7 @@ Efeitos ambientais, cada um como parâmetro configurável:
 
 Correspondência com D&D 5e: fogo = fogo; gelo = frio; eletricidade = raio; putrefação = necrótico.
 
-**Estado atual — protótipo:** há uma representação simplificada no motor de tempo longo. Ela não substitui o sistema físico de seis reservatórios no motor horário, que ainda precisa ser implementado com transporte e balanço de massa testável.
+**Estado atual:** o sistema físico está implementado no motor horário (`docs/FULIGEM.md`): seis reservatórios, massa por elemento, transporte, efeitos e balanço de massa testado. A lista dos seis reservatórios é interpretação (o adendo não os numera) e precisa de confirmação. A representação simplificada do motor de tempo longo ainda existe e será substituída na integração. Desempenho acima da meta (ver `docs/BENCHMARK.md`).
 
 ## Criaturas e evolução
 
@@ -142,8 +142,8 @@ A ordem abaixo é a sequência aprovada. O estado de cada etapa deve ser atualiz
 1. **Estabilização e desempenho — em andamento:** validar workflow, importação e testes; medir gargalos; otimizar GDScript para as metas de desempenho.
 2. **Hidrologia da Várzea — planejado:** implementar rio, corixos, escoamento lateral, cheias, lagoas e balanço de massa.
 3. **Clima — planejado:** implementar e validar vento, umidade e chuva espacialmente coerente.
-4. **Fuligem Mística — planejado:** implementar os seis reservatórios, massa por elemento, transporte e efeitos ambientais no motor horário.
-5. **Resumos anuais e integração — planejado:** gerar resumos ambientais regionais e conectar o motor horário ao motor de tempo longo.
+4. **Fuligem Mística — implementado (aguardando merge):** seis reservatórios, massa por elemento, transporte e efeitos no motor horário; parâmetros sem calibração; custo acima de 8 ms/h.
+5. **Resumos anuais e integração — em andamento:** resumos regionais implementados (`docs/RESUMOS_ANUAIS.md`); faltam a biblioteca de anos-modelo e a conexão ao motor de tempo longo.
 6. **Motor de tempo longo integrado — planejado:** substituir o ambiente simplificado independente por dados derivados da Várzea; validar a biblioteca de anos-modelo.
 7. **Recalibração biológica — planejado:** recalibrar patógenos e validar evolução, controles e sensibilidade no ambiente integrado.
 8. **Experimentos de 200.000 anos — planejado:** executar com sementes, controles, relatórios estatísticos e condições reproduzíveis documentadas.

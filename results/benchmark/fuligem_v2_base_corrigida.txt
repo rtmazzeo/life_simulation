@@ -1,0 +1,10 @@
+
+# Benchmark da Fuligem — 2027-01-01T22:26:30
+# Godot 4.7.2-stable (official) · CPU: Intel(R) Xeon(R) Processor @ 2.30GHz · núcleos: 2 · grade 96×96
+cenário | ms/h total | Fuligem ms/h (frações / ar / local / água / efeitos) | erro de balanço g (relativo)
+sem fonte | 7.46 | 0.00 (0.00 / 0.00 / 0.00 / 0.00 / 0.00) | +0.0 g (0.00000%)
+4 elementos, atualização a cada 1 h | 31.77 | 23.59 (3.02 / 3.93 / 11.15 / 1.68 / 3.81) | +0.0 g (0.00000%)
+4 elementos, atualização a cada 3 h (padrão) | 20.15 | 11.27 (1.12 / 4.15 / 4.10 / 0.52 / 1.38) | +0.1 g (0.00000%)
+4 elementos, atualização a cada 6 h | 15.57 | 7.12 (0.54 / 3.74 / 1.91 / 0.25 / 0.68) | +0.0 g (0.00000%)
+1 elemento (fogo), atualização a cada 3 h | 12.60 | 4.54 (1.01 / 1.08 / 1.01 / 0.13 / 1.31) | +0.4 g (0.00001%)
+4 elementos, 3 h, com resumos anuais | 18.90 | 10.31 (1.03 / 3.80 / 3.74 / 0.48 / 1.27) | +0.1 g (0.00000%)

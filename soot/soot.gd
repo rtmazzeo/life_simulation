@@ -389,65 +389,72 @@ func _prepare_water_fractions(world: WorldState, _biome: BiomeConfig) -> void:
 			_fr_river[i] = ori * inv
 			_turb[i] = minf(total * inv, 1.0)
 
+## Advecção e difusão do ar em subpassos de no máximo 1 h: os limites por passo (`soot_advection_max` e a
+## difusão) fariam o ar andar menos se um passo cobrisse várias horas (achado da auditoria de desempenho:
+## com 3 h a pluma chegava a 60% da extensão do passo de 1 h). A ordem dos processos é a mesma.
 func _transport_air(world: WorldState, biome: BiomeConfig, e: int, wx: float, wy: float, dt: float) -> void:
-	var a: PackedFloat32Array = world.soot_air[e]
-	var out := _buf
-	out.fill(0.0)
-	var ax := minf(absf(wx) * biome.soot_advection_per_ms * dt, biome.soot_advection_max)
-	var ay := minf(absf(wy) * biome.soot_advection_per_ms * dt, biome.soot_advection_max)
+	var cur: PackedFloat32Array = world.soot_air[e]
+	var sub := maxi(1, ceili(dt - 0.0001))
+	var sub_dt := dt / sub
+	var ax := minf(absf(wx) * biome.soot_advection_per_ms * sub_dt, biome.soot_advection_max)
+	var ay := minf(absf(wy) * biome.soot_advection_per_ms * sub_dt, biome.soot_advection_max)
 	var sx := 1 if wx > 0.0 else -1
 	var sy := 1 if wy > 0.0 else -1
 	var facx := _fac_e if wx > 0.0 else _fac_w
 	var facy := _fac_s if wy > 0.0 else _fac_n
-	var q := minf(biome.soot_diffusion_hour * dt, 0.3) * 0.25
+	var q := minf(biome.soot_diffusion_hour * sub_dt, 0.3) * 0.25
 	var w := _w
 	var h := _h
 	var exported := 0.0
 	var exported_small := 0.0
-	for y in h:
-		for x in w:
-			var i := y * w + x
-			var m := a[i]
-			if m <= MIN_G:
-				exported_small += m
-				continue
-			var keep := m
-			var fx := ax * facx[i]
-			if fx > 0.0:
-				var moved := m * fx
-				keep -= moved
-				var nx := x + sx
-				if nx < 0 or nx >= w:
-					exported += moved
-				else:
-					out[i + sx] += moved
-			var fy := ay * facy[i]
-			if fy > 0.0:
-				var moved := m * fy
-				keep -= moved
-				var ny := y + sy
-				if ny < 0 or ny >= h:
-					exported += moved
-				else:
-					out[i + sy * w] += moved
-			var part := m * q
-			if x > 0:
-				out[i - 1] += part
-				keep -= part
-			if x < w - 1:
-				out[i + 1] += part
-				keep -= part
-			if y > 0:
-				out[i - w] += part
-				keep -= part
-			if y < h - 1:
-				out[i + w] += part
-				keep -= part
-			out[i] += keep
+	for step in sub:
+		var out := _buf
+		out.fill(0.0)
+		for y in h:
+			for x in w:
+				var i := y * w + x
+				var m := cur[i]
+				if m <= MIN_G:
+					exported_small += m
+					continue
+				var keep := m
+				var fx := ax * facx[i]
+				if fx > 0.0:
+					var moved := m * fx
+					keep -= moved
+					var nx := x + sx
+					if nx < 0 or nx >= w:
+						exported += moved
+					else:
+						out[i + sx] += moved
+				var fy := ay * facy[i]
+				if fy > 0.0:
+					var moved := m * fy
+					keep -= moved
+					var ny := y + sy
+					if ny < 0 or ny >= h:
+						exported += moved
+					else:
+						out[i + sy * w] += moved
+				var part := m * q
+				if x > 0:
+					out[i - 1] += part
+					keep -= part
+				if x < w - 1:
+					out[i + 1] += part
+					keep -= part
+				if y > 0:
+					out[i - w] += part
+					keep -= part
+				if y < h - 1:
+					out[i + w] += part
+					keep -= part
+				out[i] += keep
+		_buf = cur
+		cur = out
 	world.soot_out_wind_g[e] += exported
 	world.soot_degraded_g[e] += exported_small
-	_buf = a
-	world.soot_air[e] = out
+	world.soot_air[e] = cur
 
 func _local(world: WorldState, biome: BiomeConfig, e: int, wind: float, dt: float) -> void:
 	var air: PackedFloat32Array = world.soot_air[e]
@@ -481,10 +488,10 @@ func _local(world: WorldState, biome: BiomeConfig, e: int, wind: float, dt: floa
 	var rain_wash := biome.soot_rain_wash_soil_per_mm
 	var settle := biome.soot_settling_hour * dt
 	var dry_settle := biome.soot_dry_settling_hour
-	var sed_res := biome.soot_sediment_resuspension * dt
+	var sed_res := biome.soot_sediment_resuspension   # × turbulência média por hora × dt (turb acumula as horas do intervalo)
 	var sed_exp := minf(biome.soot_sediment_exposure_hour * dt, 1.0)
 	var degraded := 0.0
-	var dry_settle_dt := dry_settle * (dt if dt < 1.0 else 1.0)
+	var dry_settle_dt := dry_settle * dt
 
 	var inv_wet := 1.0 / wet_thr
 	var rain_on := _rain_any

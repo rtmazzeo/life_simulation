@@ -35,6 +35,7 @@ var _fac_w := PackedFloat32Array()
 var _fac_s := PackedFloat32Array()
 var _fac_n := PackedFloat32Array()
 var _source_cells: Array = []
+var _border_cells := PackedInt32Array()   # células da borda do mapa (transporte do ar com testes de limite)
 
 var _hours := 0
 var _rain_any := false
@@ -114,6 +115,12 @@ func setup(world: WorldState, biome: BiomeConfig, _clock: SimClock) -> void:
 	_wind_x_acc = 0.0
 	_wind_y_acc = 0.0
 	_prepare_terrain(world, biome)
+	_border_cells.clear()
+	for i in n:
+		var bx := i % _w
+		var by := i / _w
+		if bx == 0 or by == 0 or bx == _w - 1 or by == _h - 1:
+			_border_cells.append(i)
 	_source_cells.clear()
 	for s in sources:
 		_source_cells.append(_cells_of(s))
@@ -334,7 +341,7 @@ func _process(world: WorldState, biome: BiomeConfig, dt: float) -> void:
 	var wy := _wind_y_acc / dt
 	var wind := sqrt(wx * wx + wy * wy)
 	var t := Time.get_ticks_usec()
-	_prepare_water_fractions(world, biome)
+	_prepare_water_fractions(world, biome, 1.0 / dt)
 	profile_us["fracoes"] += Time.get_ticks_usec() - t
 	profile_us["atualizacoes"] += 1
 	for array in [_d_air, _d_soil, _d_water, _d_sed, _d_vit, _fire_soil, _ice_soil, _ice_water, _putr_soil, _putr_water]:
@@ -347,7 +354,7 @@ func _process(world: WorldState, biome: BiomeConfig, dt: float) -> void:
 		var t1 := Time.get_ticks_usec()
 		_local(world, biome, e, wind, dt)
 		var t2 := Time.get_ticks_usec()
-		_transport_water(world, e)
+		_transport_water(world, e, maxi(1, ceili(dt - 0.0001)))
 		var t3 := Time.get_ticks_usec()
 		profile_us["ar"] += t1 - t
 		profile_us["local"] += t2 - t1
@@ -357,37 +364,62 @@ func _process(world: WorldState, biome: BiomeConfig, dt: float) -> void:
 	profile_us["efeitos"] += Time.get_ticks_usec() - t
 
 ## Frações da água de cada célula que saem por face, borda e rio (fluxo / (lâmina + saídas)).
-func _prepare_water_fractions(world: WorldState, _biome: BiomeConfig) -> void:
-	for array in [_fr_e, _fr_w, _fr_s, _fr_n, _fr_edge, _fr_river, _turb]:
-		array.fill(0.0)
+func _prepare_water_fractions(world: WorldState, _biome: BiomeConfig, scale: float) -> void:
+	_fr_e.fill(0.0)
+	_fr_w.fill(0.0)
+	_fr_s.fill(0.0)
+	_fr_n.fill(0.0)
+	_fr_edge.fill(0.0)
+	_fr_river.fill(0.0)
+	_turb.fill(0.0)
 	var surface := world.surface_water_mm
 	var fe := world.flow_east_mm
 	var fs := world.flow_south_mm
 	var fedge := world.flow_edge_mm
 	var friver := world.flow_river_mm
+	var fr_e := _fr_e
+	var fr_w := _fr_w
+	var fr_s := _fr_s
+	var fr_n := _fr_n
+	var fr_edge := _fr_edge
+	var fr_river := _fr_river
+	var turb := _turb
 	var w := _w
-	for y in _h:
-		for x in w:
-			var i := y * w + x
-			var sw := surface[i]
-			var oe := maxf(fe[i], 0.0) if x < w - 1 else 0.0
-			var ow := maxf(-fe[i - 1], 0.0) if x > 0 else 0.0
-			var os := maxf(fs[i], 0.0) if y < _h - 1 else 0.0
-			var on := maxf(-fs[i - w], 0.0) if y > 0 else 0.0
-			var oed := fedge[i]
-			var ori := friver[i]
-			var total := oe + ow + os + on + oed + ori
-			if total <= 0.0001:
-				continue
-			var denom := sw + total
-			var inv := 1.0 / denom
-			_fr_e[i] = oe * inv
-			_fr_w[i] = ow * inv
-			_fr_s[i] = os * inv
-			_fr_n[i] = on * inv
-			_fr_edge[i] = oed * inv
-			_fr_river[i] = ori * inv
-			_turb[i] = minf(total * inv, 1.0)
+	var n := world.size()
+	# Laço plano sem testes de borda: fe nunca é gravado na última coluna nem fs na última linha (a
+	# Hidrologia só grava faces que existem), então ler fe[i - 1] na 1ª coluna ou fs[i] na última linha
+	# devolve 0. A 1ª linha (sem vizinho ao norte) é tratada à parte.
+	for i in n:
+		var oe := fe[i] * scale
+		var os := fs[i] * scale
+		var oed := fedge[i] * scale
+		var ori := friver[i] * scale
+		var ow := 0.0
+		if i > 0:
+			ow = -fe[i - 1] * scale
+		var on := 0.0
+		if i >= w:
+			on = -fs[i - w] * scale
+		if oe < 0.0:
+			oe = 0.0
+		if os < 0.0:
+			os = 0.0
+		if ow < 0.0:
+			ow = 0.0
+		if on < 0.0:
+			on = 0.0
+		var total := oe + ow + os + on + oed + ori
+		if total <= 0.0001:
+			continue
+		var inv := 1.0 / (surface[i] + total)
+		fr_e[i] = oe * inv
+		fr_w[i] = ow * inv
+		fr_s[i] = os * inv
+		fr_n[i] = on * inv
+		fr_edge[i] = oed * inv
+		fr_river[i] = ori * inv
+		var t := total * inv
+		turb[i] = 1.0 if t > 1.0 else t
 
 ## Advecção e difusão do ar em subpassos de no máximo 1 h: os limites por passo (`soot_advection_max` e a
 ## difusão) fariam o ar andar menos se um passo cobrisse várias horas (achado da auditoria de desempenho:
@@ -407,12 +439,15 @@ func _transport_air(world: WorldState, biome: BiomeConfig, e: int, wx: float, wy
 	var h := _h
 	var exported := 0.0
 	var exported_small := 0.0
+	var syw := sy * w
+	var border := _border_cells
 	for step in sub:
 		var out := _buf
 		out.fill(0.0)
-		for y in h:
-			for x in w:
-				var i := y * w + x
+		# Miolo do mapa: todos os vizinhos existem, sem testes de borda.
+		for y in range(1, h - 1):
+			var row := y * w
+			for i in range(row + 1, row + w - 1):
 				var m := cur[i]
 				if m <= MIN_G:
 					exported_small += m
@@ -422,34 +457,63 @@ func _transport_air(world: WorldState, biome: BiomeConfig, e: int, wx: float, wy
 				if fx > 0.0:
 					var moved := m * fx
 					keep -= moved
-					var nx := x + sx
-					if nx < 0 or nx >= w:
-						exported += moved
-					else:
-						out[i + sx] += moved
+					out[i + sx] += moved
 				var fy := ay * facy[i]
 				if fy > 0.0:
 					var moved := m * fy
 					keep -= moved
-					var ny := y + sy
-					if ny < 0 or ny >= h:
-						exported += moved
-					else:
-						out[i + sy * w] += moved
+					out[i + syw] += moved
 				var part := m * q
-				if x > 0:
-					out[i - 1] += part
-					keep -= part
-				if x < w - 1:
-					out[i + 1] += part
-					keep -= part
-				if y > 0:
-					out[i - w] += part
-					keep -= part
-				if y < h - 1:
-					out[i + w] += part
-					keep -= part
+				out[i - 1] += part
+				out[i + 1] += part
+				out[i - w] += part
+				out[i + w] += part
+				keep -= part
+				keep -= part
+				keep -= part
+				keep -= part
 				out[i] += keep
+		# Bordas (poucas células): com testes de limite; o que sai do mapa entra no ledger.
+		for i in border:
+			var m := cur[i]
+			if m <= MIN_G:
+				exported_small += m
+				continue
+			var x := i % w
+			var y := i / w
+			var keep := m
+			var fx := ax * facx[i]
+			if fx > 0.0:
+				var moved := m * fx
+				keep -= moved
+				var nx := x + sx
+				if nx < 0 or nx >= w:
+					exported += moved
+				else:
+					out[i + sx] += moved
+			var fy := ay * facy[i]
+			if fy > 0.0:
+				var moved := m * fy
+				keep -= moved
+				var ny := y + sy
+				if ny < 0 or ny >= h:
+					exported += moved
+				else:
+					out[i + syw] += moved
+			var part := m * q
+			if x > 0:
+				out[i - 1] += part
+				keep -= part
+			if x < w - 1:
+				out[i + 1] += part
+				keep -= part
+			if y > 0:
+				out[i - w] += part
+				keep -= part
+			if y < h - 1:
+				out[i + w] += part
+				keep -= part
+			out[i] += keep
 		_buf = cur
 		cur = out
 	world.soot_out_wind_g[e] += exported
@@ -467,6 +531,8 @@ func _local(world: WorldState, biome: BiomeConfig, e: int, wind: float, dt: floa
 	var role: int = _roles[e]
 	var soil_dst := _fire_soil if role == Role.FIRE else (_ice_soil if role == Role.ICE else (_putr_soil if role == Role.PUTREFACTION else _dummy))
 	var water_dst := _ice_water if role == Role.ICE else (_putr_water if role == Role.PUTREFACTION else _dummy)
+	var has_soil_dst := role == Role.FIRE or role == Role.ICE or role == Role.PUTREFACTION
+	var has_water_dst := role == Role.ICE or role == Role.PUTREFACTION
 	var d_air := _d_air
 	var d_soil := _d_soil
 	var d_water := _d_water
@@ -488,7 +554,7 @@ func _local(world: WorldState, biome: BiomeConfig, e: int, wind: float, dt: floa
 	var rain_wash := biome.soot_rain_wash_soil_per_mm
 	var settle := biome.soot_settling_hour * dt
 	var dry_settle := biome.soot_dry_settling_hour
-	var sed_res := biome.soot_sediment_resuspension   # × turbulência média por hora × dt (turb acumula as horas do intervalo)
+	var sed_res := biome.soot_sediment_resuspension * dt   # × turbulência média por hora (turb é por hora)
 	var sed_exp := minf(biome.soot_sediment_exposure_hour * dt, 1.0)
 	var degraded := 0.0
 	var dry_settle_dt := dry_settle * dt
@@ -583,67 +649,75 @@ func _local(world: WorldState, biome: BiomeConfig, e: int, wind: float, dt: floa
 		d_soil[i] += so
 		d_water[i] += wa
 		d_sed[i] += se
-		d_vit[i] += vi
-		soil_dst[i] += so
-		water_dst[i] += wa
+		if vi > 0.0:
+			d_vit[i] += vi
+		if has_soil_dst:
+			soil_dst[i] += so
+		if has_water_dst:
+			water_dst[i] += wa
 	world.soot_air[e] = air
 	world.soot_soil[e] = soil
 	world.soot_water[e] = water
 	world.soot_sediment[e] = sed
 	world.soot_degraded_g[e] += degraded
 
-func _transport_water(world: WorldState, e: int) -> void:
-	var a: PackedFloat32Array = world.soot_water[e]
-	var out := _buf
-	out.fill(0.0)
+func _transport_water(world: WorldState, e: int, sub: int) -> void:
+	var cur: PackedFloat32Array = world.soot_water[e]
 	var fr_e := _fr_e
 	var fr_w := _fr_w
 	var fr_s := _fr_s
 	var fr_n := _fr_n
 	var fr_edge := _fr_edge
+	var fr_river := _fr_river
 	var w := _w
 	var runoff := 0.0
 	var pruned := 0.0
-	for i in a.size():
-		var m := a[i]
-		if m <= MIN_G:
-			pruned += m
-			continue
-		var keep := m
-		var f := fr_e[i]
-		if f > 0.0:
-			out[i + 1] += m * f
-			keep -= m * f
-		f = fr_w[i]
-		if f > 0.0:
-			out[i - 1] += m * f
-			keep -= m * f
-		f = fr_s[i]
-		if f > 0.0:
-			out[i + w] += m * f
-			keep -= m * f
-		f = fr_n[i]
-		if f > 0.0:
-			out[i - w] += m * f
-			keep -= m * f
-		f = fr_edge[i]
-		if f > 0.0:
-			runoff += m * f
-			keep -= m * f
-		out[i] += keep
-	# Rio: cascata ao longo do canal (como a água na Hidrologia).
-	var carry := 0.0
-	var fr_river := _fr_river
-	for i in world.river_path:
-		var pool := out[i] + carry
-		var moved := pool * fr_river[i]
-		out[i] = pool - moved
-		carry = moved
-	world.soot_out_river_g[e] += carry
+	var river_out := 0.0
+	# `sub` subpassos com as frações POR HORA (os fluxos acumulados foram divididos pelo intervalo).
+	for step in sub:
+		var out := _buf
+		out.fill(0.0)
+		for i in cur.size():
+			var m := cur[i]
+			if m <= MIN_G:
+				pruned += m
+				continue
+			var keep := m
+			var f := fr_e[i]
+			if f > 0.0:
+				out[i + 1] += m * f
+				keep -= m * f
+			f = fr_w[i]
+			if f > 0.0:
+				out[i - 1] += m * f
+				keep -= m * f
+			f = fr_s[i]
+			if f > 0.0:
+				out[i + w] += m * f
+				keep -= m * f
+			f = fr_n[i]
+			if f > 0.0:
+				out[i - w] += m * f
+				keep -= m * f
+			f = fr_edge[i]
+			if f > 0.0:
+				runoff += m * f
+				keep -= m * f
+			out[i] += keep
+		# Rio: cascata ao longo do canal (como a água na Hidrologia).
+		var carry := 0.0
+		for i in world.river_path:
+			var pool := out[i] + carry
+			var moved := pool * fr_river[i]
+			out[i] = pool - moved
+			carry = moved
+		river_out += carry
+		_buf = cur
+		cur = out
+	world.soot_out_river_g[e] += river_out
 	world.soot_out_runoff_g[e] += runoff
 	world.soot_degraded_g[e] += pruned
-	_buf = a
-	world.soot_water[e] = out
+	world.soot_water[e] = cur
 
 func _effects(world: WorldState, biome: BiomeConfig, dt: float) -> void:
 	var k := 100.0 / (maxf(biome.soot_reference_g_m2, 0.001) * _area)   # índice por g de massa na célula
@@ -667,19 +741,34 @@ func _effects(world: WorldState, biome: BiomeConfig, dt: float) -> void:
 	var offset := world.soot_temp_offset_c
 	var oxygen := world.water_oxygen
 	var decay_f := world.organic_decay_factor
+	# Todas as constantes e arrays ficam em variáveis locais: ler propriedade de Resource ou de membro
+	# dentro do laço por célula custa muito mais que uma variável local.
+	var d_air := _d_air
+	var d_soil := _d_soil
+	var d_water := _d_water
+	var d_sed := _d_sed
+	var d_vit := _d_vit
+	var fire_soil := _fire_soil
+	var ice_soil := _ice_soil
+	var ice_water := _ice_water
+	var putr_soil := _putr_soil
+	var putr_water := _putr_water
 	var imperm := biome.soot_impermeabilization
 	var sealing := biome.soot_vitrified_sealing
 	var vit_min := biome.soot_vitrify_index_min
 	var vit_fire := biome.soot_vitrify_fire_g_m2 * _area
 	var vit_rate := minf(biome.soot_vitrify_hour * dt, 1.0)
-	var any := false
+	var fire_evap := biome.soot_fire_evaporation_gain
+	var ice_evap := biome.soot_ice_evaporation_reduction
+	var fire_heat := biome.soot_fire_heating_c
+	var ice_cool := biome.soot_ice_cooling_c
+	var o2_loss := biome.soot_putrefaction_oxygen_loss
+	var decay_gain := biome.soot_putrefaction_decay_gain
+	var k_fire_ice := k / 50.0
+	var k_crust := k / 20.0
 	for i in world.size():
-		var ga := _d_air[i]
-		var gs := _d_soil[i]
-		var gw := _d_water[i]
-		var gse := _d_sed[i]
-		var gv := _d_vit[i]
-		var total_g := ga + gs + gw + gse + gv
+		var gv := d_vit[i]
+		var total_g := d_air[i] + d_soil[i] + d_water[i] + d_sed[i] + gv
 		if total_g <= MIN_G:
 			if it_arr[i] > 0.0:   # esvaziou: volta ao neutro, mantendo exposição, pico e Zona de Queima
 				ia_arr[i] = 0.0
@@ -696,21 +785,36 @@ func _effects(world: WorldState, biome: BiomeConfig, dt: float) -> void:
 				oxygen[i] = 1.0
 				decay_f[i] = 1.0
 			continue
-		any = true
-		var ia := minf(ga * k, 100.0)
-		var is_ := minf(gs * k, 100.0)
-		var iw := minf(gw * k, 100.0)
-		var ise := minf(gse * k, 100.0)
-		var iv := minf(gv * k, 100.0)
-		var it := minf(total_g * k, 100.0)
+		var ia := d_air[i] * k
+		if ia > 100.0:
+			ia = 100.0
+		var is_ := d_soil[i] * k
+		if is_ > 100.0:
+			is_ = 100.0
+		var iw := d_water[i] * k
+		if iw > 100.0:
+			iw = 100.0
+		var ise := d_sed[i] * k
+		if ise > 100.0:
+			ise = 100.0
+		var iv := gv * k
+		if iv > 100.0:
+			iv = 100.0
+		var it := total_g * k
+		if it > 100.0:
+			it = 100.0
 		ia_arr[i] = ia
 		is_arr[i] = is_
 		iw_arr[i] = iw
 		ise_arr[i] = ise
 		iv_arr[i] = iv
 		it_arr[i] = it
-		exposure[i] += minf(ia + is_ + iw, 100.0) * dt
-		peak[i] = maxf(peak[i], it)
+		var exposed := ia + is_ + iw
+		if exposed > 100.0:
+			exposed = 100.0
+		exposure[i] += exposed * dt
+		if it > peak[i]:
+			peak[i] = it
 		if it > burn_in:
 			burn[i] = 1
 		elif burn[i] == 1 and it < burn_out:
@@ -718,19 +822,33 @@ func _effects(world: WorldState, biome: BiomeConfig, dt: float) -> void:
 		if burn[i] == 1:
 			burn_hours[i] += dt
 		# Efeitos sobre os outros sistemas.
-		dark[i] = clampf((is_ + iv) * 0.01, 0.0, 1.0)
-		haze[i] = clampf(ia / 50.0, 0.0, 1.0)
-		var seal := 1.0 - imperm * clampf((is_ + 0.5 * ise) * 0.01, 0.0, 1.0)
-		infil[i] = seal * (1.0 - sealing * clampf(iv / 30.0, 0.0, 1.0))
-		var fire := clampf(_fire_soil[i] * k / 50.0, 0.0, 1.0)
-		var ice := clampf(_ice_soil[i] * k / 50.0, 0.0, 1.0)
-		var crust := clampf(_ice_water[i] * k / 20.0, 0.0, 1.0)
-		evap[i] = maxf(1.0 + biome.soot_fire_evaporation_gain * fire - biome.soot_ice_evaporation_reduction * crust, 0.05)
-		offset[i] = biome.soot_fire_heating_c * fire - biome.soot_ice_cooling_c * ice
-		oxygen[i] = 1.0 - biome.soot_putrefaction_oxygen_loss * clampf(_putr_water[i] * k / 20.0, 0.0, 1.0)
-		decay_f[i] = 1.0 + biome.soot_putrefaction_decay_gain * clampf(_putr_soil[i] * k / 50.0, 0.0, 1.0)
+		var v := (is_ + iv) * 0.01
+		dark[i] = 1.0 if v > 1.0 else v
+		v = ia / 50.0
+		haze[i] = 1.0 if v > 1.0 else v
+		v = (is_ + 0.5 * ise) * 0.01
+		var seal := 1.0 - imperm * (1.0 if v > 1.0 else v)
+		v = iv / 30.0
+		infil[i] = seal * (1.0 - sealing * (1.0 if v > 1.0 else v))
+		var fs := fire_soil[i]
+		var fire := fs * k_fire_ice
+		if fire > 1.0:
+			fire = 1.0
+		var ice := ice_soil[i] * k_fire_ice
+		if ice > 1.0:
+			ice = 1.0
+		var crust := ice_water[i] * k_crust
+		if crust > 1.0:
+			crust = 1.0
+		var ev := 1.0 + fire_evap * fire - ice_evap * crust
+		evap[i] = 0.05 if ev < 0.05 else ev
+		offset[i] = fire_heat * fire - ice_cool * ice
+		v = putr_water[i] * k_crust
+		oxygen[i] = 1.0 - o2_loss * (1.0 if v > 1.0 else v)
+		v = putr_soil[i] * k_fire_ice
+		decay_f[i] = 1.0 + decay_gain * (1.0 if v > 1.0 else v)
 		# Vitrificação: solo saturado com calor arcano (densidade de fogo) forma superfície vitrificada.
-		if is_ >= vit_min and _fire_soil[i] >= vit_fire:
+		if is_ >= vit_min and fs >= vit_fire:
 			for e in _ne:
 				var soil: PackedFloat32Array = world.soot_soil[e]
 				var moved := soil[i] * vit_rate
@@ -757,5 +875,3 @@ func _effects(world: WorldState, biome: BiomeConfig, dt: float) -> void:
 	world.soot_temp_offset_c = offset
 	world.water_oxygen = oxygen
 	world.organic_decay_factor = decay_f
-	if not any:
-		pass

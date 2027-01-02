@@ -1,0 +1,46 @@
+
+== hora 240
+  fogo         Ar 61959.90 Solo 183606.77 Água 8193.03 Sedimento 121136.61 Vitrificado 2567.66 | emitido 378000.00 vento 72.93 rio 0.00 borda 0.00 degr 463.10
+  gelo         Ar 30969.88 Solo 129422.81 Água 1628.01 Sedimento 24375.58 Vitrificado 0.00 | emitido 191000.00 vento 31.42 rio 3958.40 borda 0.00 degr 613.89
+  eletricidade Ar 31081.68 Solo 128874.23 Água 1647.39 Sedimento 24777.58 Vitrificado 0.00 | emitido 191000.00 vento 33.64 rio 3966.67 borda 0.00 degr 618.81
+  putrefacao   Ar 30980.44 Solo 141071.93 Água 1617.00 Sedimento 23880.52 Vitrificado 0.00 | emitido 204000.00 vento 31.40 rio 5864.01 borda 0.00 degr 554.69
+  erro balanço 0.001 g
+  índices: total 2106.26 ar 344.43 solo 1295.50 água 29.14 sed 431.49 vit 5.71 exposição 249066.6 pico 2491.0 queima 0 (168.0 h)
+  efeitos: infiltração 9206.767 evap 9219.953 escuro 13.012 temp 7.225 névoa 6.889 O2 9215.855 decomp 9228.540
+  ambiente: T média 25.7896 água superficial 52.815 solo 93.385
+== hora 720
+  fogo         Ar 78933.81 Solo 350424.74 Água 37249.11 Sedimento 477277.26 Vitrificado 2567.66 | emitido 954000.00 vento 5561.20 rio 0.00 borda 12.33 degr 1973.89
+  gelo         Ar 40444.43 Solo 214272.73 Água 19880.07 Sedimento 242652.09 Vitrificado 0.00 | emitido 528000.00 vento 2728.47 rio 5283.55 borda 0.00 degr 2738.66
+  eletricidade Ar 40561.02 Solo 210359.98 Água 19850.62 Sedimento 244334.26 Vitrificado 0.00 | emitido 528000.00 vento 4242.75 rio 5955.32 borda 0.00 degr 2696.05
+  putrefacao   Ar 39426.02 Solo 173808.91 Água 18803.06 Sedimento 244478.82 Vitrificado 0.00 | emitido 492000.00 vento 2726.58 rio 10226.54 borda 0.00 degr 2530.06
+  erro balanço -0.000 g
+  índices: total 5456.37 ar 443.03 solo 2108.59 água 212.94 sed 2686.09 vit 5.71 exposição 1276139.1 pico 6587.8 queima 0 (168.0 h)
+  efeitos: infiltração 9195.112 evap 9222.241 escuro 21.143 temp 18.154 névoa 8.861 O2 9214.326 decomp 9231.450
+  ambiente: T média 26.5498 água superficial 131.626 solo 128.137
+== hora 1440
+  fogo         Ar 117065.53 Solo 1437936.26 Água 1973.43 Sedimento 123780.73 Vitrificado 2567.66 | emitido 1818000.00 vento 129618.74 rio 0.00 borda 753.38 degr 4304.25
+  gelo         Ar 61261.88 Solo 851978.32 Água 517.10 Sedimento 57528.46 Vitrificado 0.00 | emitido 1056000.00 vento 69287.70 rio 10199.56 borda 0.00 degr 5226.99
+  eletricidade Ar 61261.89 Solo 848588.85 Água 526.28 Sedimento 58684.90 Vitrificado 0.00 | emitido 1056000.00 vento 70847.23 rio 10922.65 borda 0.00 degr 5168.21
+  putrefacao   Ar 58460.17 Solo 735904.77 Água 431.80 Sedimento 47901.73 Vitrificado 0.00 | emitido 924000.00 vento 64554.14 rio 10654.44 borda 0.00 degr 6092.92
+  erro balanço 0.009 g
+  índices: total 9925.28 ar 662.33 solo 8609.80 água 7.68 sed 639.77 vit 5.71 exposição 6159371.5 pico 11239.5 queima 0 (168.0 h)
+  efeitos: infiltração 9162.244 evap 9247.914 escuro 86.155 temp 78.128 névoa 13.247 O2 9215.962 decomp 9281.414
+  ambiente: T média 27.4187 água superficial 48.469 solo 48.600
+== hora 2880
+  fogo         Ar 75864.71 Solo 2154542.85 Água 50489.11 Sedimento 954007.78 Vitrificado 5898.87 | emitido 3546000.00 vento 290977.26 rio 0.00 borda 2943.68 degr 11275.58
+  gelo         Ar 39160.80 Solo 1351347.25 Água 25823.43 Sedimento 505894.10 Vitrificado 1665.19 | emitido 2112000.00 vento 154587.98 rio 20788.16 borda 2.07 degr 12731.04
+  eletricidade Ar 44527.42 Solo 1278728.55 Água 24322.23 Sedimento 491927.15 Vitrificado 1400.34 | emitido 2112000.00 vento 234846.48 rio 23764.20 borda 2.18 degr 12481.47
+  putrefacao   Ar 37909.02 Solo 1086483.89 Água 24504.06 Sedimento 465046.02 Vitrificado 1661.04 | emitido 1788000.00 vento 144879.65 rio 10736.51 borda 0.00 degr 16779.74
+  erro balanço 0.183 g
+  índices: total 18342.24 ar 438.80 solo 12957.96 água 278.14 sed 4903.07 vit 23.43 exposição 22849120.9 pico 22662.7 queima 24 (12831.0 h)
+  efeitos: infiltração 9123.355 evap 9261.732 escuro 129.789 temp 106.265 névoa 8.776 O2 9213.822 decomp 9312.578
+  ambiente: T média 27.1356 água superficial 66.475 solo 67.404
+== hora 5760
+  fogo         Ar 117125.60 Solo 4680681.96 Água 17084.72 Sedimento 1341790.73 Vitrificado 33770.62 | emitido 7002000.00 vento 719742.72 rio 0.00 borda 62092.93 degr 29710.45
+  gelo         Ar 61366.73 Solo 2910754.72 Água 10066.73 Sedimento 756235.36 Vitrificado 15620.58 | emitido 4224000.00 vento 383359.00 rio 50946.65 borda 4238.55 degr 31411.77
+  eletricidade Ar 61352.77 Solo 2748056.55 Água 9662.73 Sedimento 710217.27 Vitrificado 14134.35 | emitido 4224000.00 vento 589137.77 rio 56268.88 borda 4986.13 degr 30183.80
+  putrefacao   Ar 58515.02 Solo 2347356.09 Água 8511.92 Sedimento 669070.08 Vitrificado 15505.48 | emitido 3516000.00 vento 358015.12 rio 10904.60 borda 0.00 degr 48121.75
+  erro balanço -0.096 g
+  índices: total 32383.25 ar 663.02 solo 27675.22 água 100.89 sed 4024.26 vit 174.58 exposição 78768127.7 pico 39862.7 queima 68 (105144.0 h)
+  efeitos: infiltração 9035.579 evap 9317.945 escuro 276.969 temp 228.272 névoa 13.260 O2 9215.243 decomp 9424.662
+  ambiente: T média 23.0840 água superficial 34.495 solo 60.699

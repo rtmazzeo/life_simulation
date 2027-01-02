@@ -57,19 +57,55 @@ Leituras:
   e `docs/HIDROLOGIA.md`). O benchmark mede custo e coerência, não realismo.
 - Use-o antes e depois de mudar um sistema (fuligem elementar, resumos anuais): o custo por hora e o erro de balanço devem ficar estáveis.
 
-## v3 — Fuligem Mística e resumos anuais (PR #13)
+## v3 — Fuligem Mística: auditoria e otimização (prioridade 2)
 
-`benchmarks/benchmark_fuligem.gd`, 96×96, Várzea, semente 1, fuligem já espalhada (60 dias de aquecimento, 30 dias medidos). Dados brutos em `results/benchmark/fuligem_v1.txt`.
+**Ambiente de execução:** Godot 4.7.2 headless (`--headless`), Linux, Intel Xeon 2,3 GHz com 2 núcleos, GDScript, grade 96×96, Várzea do Sol Manchado, semente 1. Reproduza com `godot --headless -s benchmarks/benchmark_fuligem.gd` (opcional: `-- --falhar-acima=<ms>` sai com código 1 se o cenário padrão passar do limite) e compare a física com `benchmarks/impressao_fuligem.gd`.
 
-| Cenário | ms/h total | ms/h da Fuligem |
-|---|---|---|
-| Sem fonte (fuligem dormente) | 9,0 | 0 |
-| 4 elementos, atualização a cada 1 h | 37,6 | 28,0 |
-| **4 elementos, a cada 3 h (padrão)** | **18,2** | **9,0** |
-| 4 elementos, a cada 6 h | 13,3 | 3,8 |
-| 1 elemento (fogo), a cada 3 h | 14,0 | 4,6 |
-| 4 elementos, 3 h, com resumos anuais | 19,2 | 9,2 (resumos ≈ +0,9) |
+**Metodologia.** 60 dias simulados de aquecimento (a pluma já se espalhou) e 30 dias medidos; o tempo é o de parede por hora simulada, somando todos os sistemas (`total`) e, à parte, as fases da Fuligem (`Soot.profile_us`: frações da água, ar, local, água, efeitos). Duas fontes (industrial em 30,30 e recorrente em 60,40) com a mistura de elementos do cenário. Nenhum outro processo rodando; mesmo assim **esta máquina varia ~10–15% entre execuções** (o ambiente sem fonte mediu 7,4 a 8,5 ms/h em momentos diferentes), por isso a comparação justa é a razão com o "sem fonte" da mesma execução.
 
-Balanço de massa: erro ≤ 1,3 g em ~10⁷ g emitidos (10⁻⁵ %).
+### Achado da auditoria: o resultado dependia do intervalo de atualização
 
-**A meta de 8 ms/h não é atingida com Fuligem espalhada** (18,2 ms/h ≈ 2,3×). Sem fonte ativa, o custo adicional é zero; com atualização a cada 6 h, o total cai para 13,3 ms/h, ainda acima da meta. O custo dos resumos anuais também deve ser contabilizado. Otimizações já feitas: poda de massa < 0,05 g, plumas esparsas, laços sem chamadas de função e atualização a cada 3 h com acúmulo de chuva/vento/fluxos. Antes de portar `_local`, `_transport_air` e `_effects` para C++/GDExtension, medir perfis atualizados e tentar otimizações seguras em GDScript. O benchmark ainda apenas imprime resultados (não falha acima do limite), portanto a meta não é aplicada automaticamente.
+O benchmark do PR #13 (18,2 ms/h a 3 h) **comparava físicas diferentes**: o passo maior mudava o resultado. Medido com a mesma fonte, 30 dias: células afetadas 776 / 481 / 306 e saída pelo vento 18,1 / 1,8 / 0,8 kg para 1 / 3 / 6 h. Causas corrigidas (ver `docs/FULIGEM.md`): teto de advecção por passo; sedimentação em célula seca com `min(dt, 1)`; fluxos d'água acumulados aplicados de uma vez; turbulência contada duas vezes. Depois da correção, relativo ao passo de 1 h (2 fontes, 60 dias):
+
+| Intervalo | ar | solo | água | sedimento | removido | células > 0,5 |
+|---|---|---|---|---|---|---|
+| 3 h, antes da correção | −2% | +8% | **−63%** | **−47%** | −11% | −3% |
+| 3 h, depois | −2% | −1% | +5% | +14% | −10% | +5% |
+| 6 h, antes | −4% | +11% | **−77%** | **−64%** | −14% | −3% |
+| 6 h, depois | −4% | −1% | +10% | +17% | −12% | +6% |
+| 12 h, depois | −9% | −2% | +24% | +30% | −13% | +9% |
+
+Um teste de regressão (`test_interval_invariance` em `tests/soot_tests.gd`) falha com o código antigo (3 falhas) e passa com o corrigido.
+
+### Custo (ms por hora simulada; "Fuligem" = soma das fases)
+
+| Cenário | Antes da correção (PR #13) | Corrigido, antes de otimizar | **Otimizado (atual)** |
+|---|---|---|---|
+| Sem fonte (fuligem dormente) | 7,36 | 7,46 | **8,51** (máquina mais lenta nesta execução) |
+| 1 fonte, 1 elemento, 3 h | – | – | **12,52** (Fuligem 3,62) |
+| 4 elementos, 1 h | 36,12 (26,9) | 31,77 (23,6) | **30,79 (22,3)** |
+| **4 elementos, 3 h (padrão)** | 15,61 (7,7) | 20,15 (11,3) | **18,65 (10,3)** |
+| 4 elementos, 6 h | 11,04 (3,2) | 15,57 (7,1) | **14,84 (6,9)** |
+| 1 elemento, 3 h | 11,82 (3,9) | 12,60 (4,5) | **12,34 (4,3)** |
+| 4 elementos, 3 h, com resumos anuais | 18,04 (8,7) | 18,90 (10,3) | **18,74 (10,2)** |
+
+A correção da física **aumentou** o custo (o ar passou a fazer subpassos de 1 h e a água também); a otimização recuperou ~8% em valor absoluto e ~20% em relação ao ambiente da mesma execução (Fuligem/ambiente: 1,51× → 1,21×).
+
+Custo por fase do cenário padrão (4 elementos, 3 h), ms/h — antes de otimizar → atual: frações da água 1,12 → 1,02; ar 4,15 → 2,84; local (deposição, ressuspensão, lixiviação, sedimentação, degradação) 4,10 → 3,87; transporte na água 0,52 → 1,51 (agora em subpassos); efeitos 1,38 → 1,10.
+
+### Otimizações feitas (GDScript, sem mudar o resultado)
+
+Miolo do transporte do ar sem testes de borda (bordas tratadas à parte); constantes e arrays locais no laço de efeitos (ler propriedade de `Resource` por célula era o item mais caro ali); acumuladores condicionais por papel do elemento; pré-passo da água sem testes de borda. Verificação: a impressão digital determinística (`results/benchmark/fuligem_impressao_referencia.txt`, 5 marcos até 240 dias, 4 elementos, 6 reservatórios, ledger, índices, efeitos) sai igual, exceto diferenças de ~1e-2 g em massas de 10⁵ g (ordem de soma em float32). Testes antes e depois: 0 falhas em `tests/soot_tests.gd`.
+
+### Gargalos remanescentes e por que a meta de 8 ms/h não é atingida
+
+1. **A meta já está consumida pelo ambiente sozinho** (7,4 a 8,5 ms/h sem fonte): com a Fuligem dormente ela é atendida no limite, mas qualquer fonte espalhada soma 3,6 ms/h (1 elemento, 1 fonte) a 10 ms/h (4 elementos). Para caber em 8 ms/h totais a Fuligem teria de custar ≲ 0,5 ms/h, cerca de 20× menos.
+2. O custo é de operações por célula em GDScript (~15 ns por operação de array): cada elemento faz passes completos de ar (3 subpassos), local, água e efeitos, e o pré-passo da água varre o mapa inteiro. Otimizações restantes possíveis em GDScript dão ganhos menores: fundir os elementos num laço só (exige mudar o layout de `soot_*` em `WorldState`, com impacto em testes, resumos e camadas), lista de células ativas (poupa ~40 ns por célula vazia, ≈ 1,5 ms/h) e subpassos adaptativos do ar em vento fraco (mudam o esquema numérico).
+3. **Não foi migrado nada para C++/GDExtension** (fora do escopo). É o caminho previsto em `docs/DECISOES.md` se a meta for mandatória: `_local`, `_transport_air`, `_transport_water` e `_effects` concentram ~85% do custo.
+4. **Decisão do autor (não tomada aqui):** o intervalo padrão de 3 h custa +14% de sedimento/+5% de água em relação ao passo de 1 h; 6 h custa −4 ms/h a mais de economia com +10%/+17%. Também é preciso decidir se a meta de 8 ms/h vale para o ambiente com fuligem ativa ou só para o ambiente base.
+
+### Limitações deste benchmark
+
+Uma máquina de 2 núcleos com ruído de 10–15% entre execuções; uma semente; 30 dias medidos na estação chuvosa (o custo da fuligem varia com a extensão da pluma e com a área alagada); cenário com 2 fontes fixas; os ms/h incluem ~0,5 ms/h de sobrecarga na Hidrologia (gravação de fluxos) e no acúmulo de chuva; o benchmark apenas imprime (o limite só é aplicado com `--falhar-acima`), não roda na CI. Tempos absolutos não transferem para outra máquina; compare razões.
+
+Dados brutos: `results/benchmark/fuligem_v1b_antes_da_correcao.txt`, `fuligem_v2_base_corrigida.txt`, `fuligem_v3_otimizada.txt`; impressões digitais em `fuligem_impressao_*.txt`.

@@ -22,6 +22,10 @@ func _init() -> void:
 	test_d_and_e_prolonged_then_stopped()
 	test_f_vitrification()
 	test_elements()
+	test_resuspension()
+	test_sedimentation()
+	test_removed_ledger()
+	test_interval_invariance()
 	test_inactive_cost()
 	print("\n%d falha(s)" % failures)
 	quit(1 if failures > 0 else 0)
@@ -304,6 +308,91 @@ func test_elements() -> void:
 	var f := Soot.emitted_g(sim3.world, 0)
 	var el := Soot.emitted_g(sim3.world, 2)
 	check(absf(f - 2.0 * el) < 1.0 and Soot.emitted_g(sim3.world, 1) == 0.0, "mistura 50/25/25 emitida por elemento (%.0f / %.0f g)" % [f, el])
+
+func test_resuspension() -> void:
+	print("Ressuspensão")
+	var calm := new_sim(32, 1)
+	var c := upland_near(calm.world, 12, 12)
+	soot_of(calm).add_deposit(calm.world, c.x, c.y, 1.0, 0, 80000.0)
+	var soil0 := Soot.stored_g(calm.world, Soot.Reservoir.SOIL)
+	step_soot_only(calm, 12, 0.0, 1.0, 0.0)   # vento fraco: abaixo do limite
+	check(Soot.stored_g(calm.world, Soot.Reservoir.AIR) < soil0 * 0.001, "vento fraco não levanta o solo seco")
+	var windy := new_sim(32, 1)
+	var c2 := upland_near(windy.world, 12, 12)
+	soot_of(windy).add_deposit(windy.world, c2.x, c2.y, 1.0, 0, 80000.0)
+	step_soot_only(windy, 12, 0.0, 11.0, 0.0)  # vento forte
+	var air_peak := Soot.stored_g(windy.world, Soot.Reservoir.AIR) + Soot.removed_g(windy.world)
+	check(air_peak > soil0 * 0.02, "vento forte ressuspende solo seco (%.0f g levantados de %.0f g)" % [air_peak, soil0])
+	var storm := new_sim(32, 1)
+	var c3 := upland_near(storm.world, 12, 12)
+	soot_of(storm).add_deposit(storm.world, c3.x, c3.y, 1.0, 2, 80000.0)   # eletricidade: ganho 4× na tempestade
+	var before := Soot.stored_g(storm.world, Soot.Reservoir.SOIL)
+	step_soot_only(storm, 3, 30.0, 1.0, 0.0)
+	check(Soot.stored_g(storm.world, Soot.Reservoir.SOIL) < before, "tempestade mexe no solo contaminado")
+	balance_ok(windy.world, "ressuspensão")
+	balance_ok(storm.world, "tempestade")
+
+func test_sedimentation() -> void:
+	print("Sedimentação")
+	var sim := new_sim(32, 1)
+	var w := sim.world
+	var i := w.river_path[5]
+	for k in w.size():
+		w.surface_water_mm[k] = 0.0
+	w.surface_water_mm[i] = 2000.0            # poça funda e parada (sem fluxo registrado)
+	var soot := soot_of(sim)
+	soot.add_deposit(w, i % w.width, i / w.width, 0.3, 3, 50000.0)   # massa no solo; a lixiviação leva à água
+	w.soot_active = true
+	step_soot_only(sim, 30, 0.0, 0.0, 0.0)
+	var water := Soot.stored_g(w, Soot.Reservoir.WATER)
+	var sediment := Soot.stored_g(w, Soot.Reservoir.SEDIMENT)
+	check(sediment > 0.0, "água parada deposita sedimento (%.0f g; %.0f g ainda na água)" % [sediment, water])
+	balance_ok(w, "sedimentação")
+
+## O reservatório 6 é só o ledger do que saiu: nunca diminui e fecha o balanço.
+func test_removed_ledger() -> void:
+	print("Ledger do reservatório Removido")
+	var sim := new_sim(32, 2)
+	var soot := soot_of(sim)
+	var c := upland_near(sim.world, 6, 16)
+	soot.add_source(SootSource.industrial(c.x, c.y, 5000.0, mix([0.5, 0.0, 0.0, 0.5])))
+	var last := 0.0
+	var monotonic := true
+	for day in 40:
+		sim.step(24)
+		var now := Soot.removed_g(sim.world)
+		if now < last - 1e-3:
+			monotonic = false
+		last = now
+	check(monotonic, "massa removida só cresce (%.0f g ao fim)" % last)
+	check(last > 0.0, "há saída pelo vento/rio/borda/degradação")
+	balance_ok(sim.world, "ledger")
+
+## A física não pode depender do intervalo de atualização (regressão do achado da auditoria de desempenho).
+func test_interval_invariance() -> void:
+	print("Invariância ao intervalo de atualização")
+	var results := {}
+	for interval in [1, 3, 6]:
+		var biome: BiomeConfig = load("res://biome/varzea_do_sol_manchado.tres").duplicate()
+		biome.soot_update_hours = interval
+		var sim := Simulation.new(biome, 48, 48, 1)
+		var c := upland_near(sim.world, 15, 15)
+		soot_of(sim).add_source(SootSource.industrial(c.x, c.y, 2500.0, mix([0.5, 0.0, 0.0, 0.5])))
+		sim.step(24 * 25)
+		var w := sim.world
+		var spread := 0
+		for v in w.soot_total_index:
+			if v > 0.5:
+				spread += 1
+		results[interval] = [Soot.stored_g(w, Soot.Reservoir.AIR), Soot.stored_g(w, Soot.Reservoir.SOIL), float(spread), Soot.removed_g(w)]
+		balance_ok(w, "intervalo %d h" % interval, 5e-4)
+	var names := ["ar", "solo", "extensão afetada", "removido"]
+	for k in 4:
+		for interval in [3, 6]:
+			var ref: float = results[1][k]
+			var got: float = results[interval][k]
+			var diff := absf(got - ref) / maxf(absf(ref), 1.0)
+			check(diff < 0.25, "%s: %d h difere %.0f%% do passo de 1 h" % [names[k], interval, 100.0 * diff])
 
 ## Custo RELATIVO (mesmo processo, mesma carga). Limites absolutos em ms dependem da máquina — o runner da CI
 ## variou de 7,5 a 12,9 ms/h no mesmo código — e ficam no benchmark (benchmarks/benchmark_fuligem.gd).

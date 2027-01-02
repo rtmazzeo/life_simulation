@@ -38,16 +38,16 @@ Memória por célula: exposição acumulada (índice·hora), pico, horas em Zona
 ## Processos (ordem do passo)
 
 1. **Emissão** (pontual, recorrente, industrial; liga/desliga; início/fim; limite total; raio gaussiano; mistura de elementos) → ar.
-2. **Ar:** advecção pelo vento (fração por m/s, com barreira do relevo `exp(-k·subida)`), difusão aos 4 vizinhos, saída pela borda.
+2. **Ar:** advecção pelo vento (fração por m/s, com barreira do relevo `exp(-k·subida)`), difusão aos 4 vizinhos, saída pela borda. Roda em **subpassos de no máximo 1 h** (o teto por passo freava a pluma quando o intervalo era maior).
 3. **Deposição seca** (maior em capões e baixadas, menor com vento forte) e **chuva negra** (`1 − exp(−k·mm)`): o ar cai no solo ou, se a célula está alagada, na água.
 4. **Ressuspensão:** vento acima de 5 m/s em solo seco; tempestade (chuva local > limite); a eletricidade levanta mais (ganho por elemento); `Soot.shock()` para tremores/eventos mágicos.
 5. **Lixiviação** solo → água (célula alagada) e arraste da chuva.
-6. **Água:** transporte com os **fluxos reais da Hidrologia** (leste, sul, rio, borda; fração = fluxo / (lâmina + saídas)); no rio, cascata como a água. Cheia redistribui; o escoamento leva à baixada.
+6. **Água:** transporte com os **fluxos reais da Hidrologia** (leste, sul, rio, borda; fração por hora = fluxo médio por hora / (lâmina + saídas)), em subpassos horários; no rio, cascata como a água. Cheia redistribui; o escoamento leva à baixada.
 7. **Sedimentação** (mais forte quando a água seca), **ressuspensão do sedimento** pela correnteza, **exposição** do sedimento em célula seca (vira solo/crosta).
 8. **Vitrificação:** índice do solo ≥ 80 **e** densidade de fogo no solo ≥ 30 g/m² (calor arcano) — densidade sozinha não basta (teste F). Taxa lenta; irreversível.
 9. **Degradação** natural muito lenta (1e-6/h; putrefação 5e-6/h).
 
-Os fluxos d'água, a chuva e o vento são acumulados entre atualizações (`soot_update_hours`, padrão 3 h).
+Os fluxos d'água, a chuva e o vento são acumulados entre atualizações (`soot_update_hours`, padrão 3 h); ar e água são transportados em subpassos de 1 h e as taxas locais escalam com o intervalo. **O resultado deve ser quase independente do intervalo** (teste `test_interval_invariance`; medido em `docs/BENCHMARK.md`): a 3 h o desvio em relação ao passo de 1 h é de até ~14% no sedimento e ≤ 5% no ar, solo e extensão. A versão do PR #13 não tinha essa propriedade (o passo de 3 h espalhava 40% menos).
 
 ## Efeitos nos outros sistemas (todos configuráveis)
 
@@ -68,4 +68,4 @@ limpo → traço → acumulado → saturado → queima. O botão "Fonte de fulig
 - A escolha e o significado dos seis reservatórios estão oficialmente aprovados: ar, solo, água, sedimento, vitrificado e removido. O reservatório removido é contabilidade de saída, não um compartimento físico ativo no mapa.
 - A advecção é um transporte efetivo (fração por m/s por hora), não uma integração física do vento a 30 m/célula.
 - A água leva fuligem proporcionalmente aos fluxos da hora; não há concentração explícita nem diluição pelo rio (simplificação).
-- **Desempenho:** ver `docs/BENCHMARK.md`. Com 4 elementos espalhados pelo mapa o custo passa da meta de 8 ms/h.
+- **Desempenho:** ver `docs/BENCHMARK.md`. Com a Fuligem espalhada o custo total fica em ~15–19 ms/h (4 elementos) e 12 ms/h (1 fonte, 1 elemento), acima da meta de 8 ms/h; sem fonte ativa o custo adicional é zero.
